@@ -50,6 +50,8 @@ Open `BepInEx\config\maxhatfull.spellbrigade.visibilitymod.cfg` in Notepad (it's
 
 ## Build it yourself (development)
 
+Prerequisites: a .NET SDK, and BepInEx installed in your game folder with the game launched once. Set `SPELL_BRIGADE_DIR` to your game folder (see **Build details** below).
+
 1. Build (this also installs the plugin into the game folder):
    ```powershell
    dotnet build src\VisibilityMod\VisibilityMod.csproj -c Debug
@@ -117,23 +119,21 @@ src/VisibilityMod/
   PerformPingPatch.cs      # Harmony postfix on PingPerformer.PerformPing
 ```
 
-## Environment (local)
+## Environment / compatibility
 
 | Item | Value |
 | --- | --- |
-| Game install | `E:\SteamLibrary\steamapps\common\The Spell Brigade` |
+| Game install | Your Steam copy of **The Spell Brigade** (Steam → right-click the game → **Manage → Browse local files**); referred to below as `<GameDir>` |
 | Steam AppID | `2904000` |
-| Steam buildid | `27205166` |
+| Steam buildid (developed against) | `27205166` |
 | Executable | `TheSpellBrigade.exe` (`TheSpellBrigade_Data\app.info`: `BoltBlasterGames` / `TheSpellBrigade`) |
 | Engine | Unity `6000.0.74f1` (Unity 6), Universal Render Pipeline (URP) |
 | Scripting backend | IL2CPP (`GameAssembly.dll`, IL2CPP metadata v31.1) |
 | Mod loader | BepInEx `6.0.0-be.788` (IL2CPP x64), installed into the game folder |
 
-### BepInEx setup (already done)
+### BepInEx setup
 
-Installed from the Thunderstore **BepInExPack IL2CPP 6.0.788** pack into the game folder: `winhttp.dll`, `.doorstop_version`, `doorstop_config.ini`, `dotnet/` (bundled .NET 6 runtime), `BepInEx/`, plus the pack's `changelog.txt`.
-
-The game was launched once so BepInEx could generate interop assemblies into `BepInEx/interop/` (179 DLLs) and Unity base libs into `BepInEx/unity-libs/`. These live in the game folder and are not tracked in git. If the game updates, delete `BepInEx/interop` and let it regenerate, then rebuild the mod.
+Install the Thunderstore **BepInExPack IL2CPP 6.0.788** pack into `<GameDir>` (see the player instructions above), then launch the game once. BepInEx generates interop assemblies into `BepInEx/interop/` and Unity base libs into `BepInEx/unity-libs/`; the build references those, so this first launch is required. These files live in the game folder and are not tracked in git. If the game updates, delete `BepInEx/interop` and let it regenerate, then rebuild the mod.
 
 Notes:
 - The game's own code lives in the generated **`BepInEx/interop/Runtime.dll`** (global namespace; `Assembly-CSharp.dll` only has a few helper types). Useful classes: `Enemy` (with `AllEnemies`, `visualsRoot`), `PlayerMotor`, `PlayerHealthContainer`, `HealthContainer`.
@@ -142,14 +142,22 @@ Notes:
 
 ### Toolchain
 
-- `git` 2.50.1 on PATH.
-- .NET SDK `10.0.405` installed user-wide at `C:\Users\maxha\.dotnet` (via `dotnet-install.ps1`, no admin needed) and on the user `PATH` as `%USERPROFILE%\.dotnet`. Restart open terminals after a fresh install so they pick up the new `PATH`.
-- `ilspycmd` at `%TEMP%\opencode\tools\ilspycmd.cmd` for decompiling/inspecting interop assemblies.
-- Python + UnityPy in `%TEMP%\opencode\venv` for offline inspection of game assets (shader names/properties).
+- `git` and a .NET SDK (any recent version; the project targets `net6.0`). If you don't have one: `winget install Microsoft.DotNet.SDK.10`, or use Microsoft's `dotnet-install.ps1` for a no-admin user-profile install.
+- Optional, for inspecting the game's interop assemblies: `dotnet tool install -g ilspycmd`.
+- Optional, for offline inspection of game assets (shader names/properties): Python with `pip install UnityPy`.
 
 ## Build details
 
-`GameDir` defaults to the install path above; override with `-p:GameDir=...` or the `SPELL_BRIGADE_DIR` environment variable. The build copies `VisibilityMod.dll` + `.pdb` to `<GameDir>\BepInEx\plugins\VisibilityMod\`. **Close the game before building** — a running game locks the plugin DLL and the deploy step will fail.
+The game folder is supplied by you — the repo has **no machine-specific paths** in it:
+
+```powershell
+# one time, for your own machine (new terminals afterwards pick it up):
+[Environment]::SetEnvironmentVariable("SPELL_BRIGADE_DIR", "C:\path\to\The Spell Brigade", "User")
+```
+
+or pass it per build: `dotnet build src\VisibilityMod\VisibilityMod.csproj -p:GameDir="C:\path\to\The Spell Brigade"`.
+
+The build copies `VisibilityMod.dll` + `.pdb` to `<GameDir>\BepInEx\plugins\VisibilityMod\`. **Close the game before building** — a running game locks the plugin DLL and the deploy step will fail.
 
 Two IL2CPP quirks worth knowing: `BasePlugin` lives in `BepInEx.Unity.IL2CPP`, and `<Nullable>` must stay `disable`d because of the `Il2Cppmscorlib` reference.
 

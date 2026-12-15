@@ -9,12 +9,12 @@
     <RootNamespace>VisibilityMod</RootNamespace>
 
     <!--
-      Game install directory. Override with -p:GameDir=... or the SPELL_BRIGADE_DIR environment variable.
-      BepInEx 6 (IL2CPP) and its generated interop assemblies must already be installed in GameDir
-      (see README.md for setup steps).
+      Game install directory, provided by you: set the SPELL_BRIGADE_DIR environment variable
+      (e.g. to the folder containing TheSpellBrigade.exe) or pass -p:GameDir=... on the command line.
+      BepInEx 6 (IL2CPP) and its generated interop assemblies must already be installed there
+      (see README.md for setup steps). No machine-specific path is hardcoded in this repo.
     -->
     <GameDir Condition="'$(GameDir)' == '' and '$(SPELL_BRIGADE_DIR)' != ''">$(SPELL_BRIGADE_DIR)</GameDir>
-    <GameDir Condition="'$(GameDir)' == ''">E:\SteamLibrary\steamapps\common\The Spell Brigade</GameDir>
 
     <BepInExCoreDir>$(GameDir)\BepInEx\core</BepInExCoreDir>
     <InteropDir>$(GameDir)\BepInEx\interop</InteropDir>
@@ -62,6 +62,11 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  <Target Name="RequireGameDir" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(GameDir)' == ''"
+           Text="GameDir is not set. Set the SPELL_BRIGADE_DIR environment variable to your The Spell Brigade install folder (the one containing TheSpellBrigade.exe), or pass -p:GameDir=... to dotnet build." />
+  </Target>
 
   <Target Name="DeployPlugin" AfterTargets="Build" Condition="Exists('$(PluginDeployDir)') Or Exists('$(GameDir)\BepInEx\plugins')">
     <ItemGroup>
