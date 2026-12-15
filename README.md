@@ -32,9 +32,8 @@ Notes:
 ### Toolchain
 
 - `git` 2.50.1 on PATH.
-- No system-wide .NET SDK on PATH. JetBrains Rider 2026.3 bundles one at:
-  `C:\Program Files\JetBrains\JetBrains Rider 2026.3.0.2\lib\ReSharperHost\windows-x64\dotnet\dotnet.exe` (.NET SDK `10.0.403`).
-- `ilspycmd` is installed at `%TEMP%\opencode\tools\ilspycmd.cmd` for decompiling/inspecting the interop assemblies (run with `DOTNET_ROOT` pointing at Rider's dotnet).
+- .NET SDK `10.0.405` installed user-wide at `C:\Users\maxha\.dotnet` (via `dotnet-install.ps1`, no admin needed) and on the user `PATH` as `%USERPROFILE%\.dotnet`. Restart open terminals after a fresh install so they pick up the new `PATH`.
+- `ilspycmd` is installed at `%TEMP%\opencode\tools\ilspycmd.cmd` for decompiling/inspecting the interop assemblies.
 
 ## Repo layout
 
@@ -48,8 +47,7 @@ src/VisibilityMod/
 ## Build & deploy
 
 ```powershell
-$dotnet = "C:\Program Files\JetBrains\JetBrains Rider 2026.3.0.2\lib\ReSharperHost\windows-x64\dotnet\dotnet.exe"
-& $dotnet build src\VisibilityMod\VisibilityMod.csproj -c Debug
+dotnet build src\VisibilityMod\VisibilityMod.csproj -c Debug
 ```
 
 The build automatically copies `VisibilityMod.dll` + `.pdb` to `<GameDir>\BepInEx\plugins\VisibilityMod\`.
