@@ -122,6 +122,10 @@ public class HighlightController : MonoBehaviour
                 color = config.GetHealthPotionColor();
                 intensity = config.HealthPotionIntensity.Value;
                 break;
+            case HighlightKind.Scroll:
+                color = config.GetScrollColor();
+                intensity = config.ScrollIntensity.Value;
+                break;
             case HighlightKind.Ally:
                 color = config.GetAllyColor();
                 intensity = config.Intensity.Value;
@@ -212,10 +216,40 @@ public class HighlightController : MonoBehaviour
             RemoveTargets(HighlightKind.HealthPotion);
         }
 
+        if (config.HighlightScrolls.Value)
+        {
+            foreach (var chest in UnityEngine.Object.FindObjectsOfType<ArtifactChestWithPickup>())
+            {
+                if (chest == null)
+                    continue;
+                // Chests that are also enemies (cursed/mimic chests) keep their enemy highlight.
+                if (chest.GetComponentInParent<Enemy>() != null)
+                    continue;
+
+                AddTarget(chest, chest.transform, HighlightKind.Scroll);
+            }
+
+            foreach (var scroll in UnityEngine.Object.FindObjectsOfType<ArtifactPickUp>())
+            {
+                if (scroll == null)
+                    continue;
+                if (scroll.GetComponentInParent<ArtifactChestWithPickup>() != null)
+                    continue; // already covered through its chest
+                if (scroll.GetComponentInParent<Enemy>() != null)
+                    continue;
+
+                AddTarget(scroll, scroll.transform, HighlightKind.Scroll);
+            }
+        }
+        else
+        {
+            RemoveTargets(HighlightKind.Scroll);
+        }
+
         if (_targets.Count != _lastTrackedCount)
         {
             _lastTrackedCount = _targets.Count;
-            int enemies = 0, allies = 0, potions = 0;
+            int enemies = 0, allies = 0, potions = 0, scrolls = 0;
             foreach (var target in _targets)
             {
                 switch (target.Kind)
@@ -223,10 +257,11 @@ public class HighlightController : MonoBehaviour
                     case HighlightKind.Enemy: enemies++; break;
                     case HighlightKind.Ally: allies++; break;
                     case HighlightKind.HealthPotion: potions++; break;
+                    case HighlightKind.Scroll: scrolls++; break;
                 }
             }
 
-            Plugin.Log.LogInfo($"Tracking {_targets.Count} objects ({enemies} enemies, {allies} allies, {potions} health potions).");
+            Plugin.Log.LogInfo($"Tracking {_targets.Count} objects ({enemies} enemies, {allies} allies, {potions} health potions, {scrolls} scrolls).");
         }
     }
 

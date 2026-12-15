@@ -1,6 +1,6 @@
 # Spell Brigade Visibility Mod
 
-A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies**, an additive **green highlight to allies** (wizards) and a bright **magenta highlight to health potions**, without modifying any game files.
+A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies**, an additive **green highlight to allies** (wizards), a bright **magenta highlight to health potions** and a **cyan highlight to scrolls / artifact chests**, without modifying any game files.
 
 ## Usage
 
@@ -26,10 +26,13 @@ A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to
 | `General.HighlightHealthPotions` | `true` | Magenta health potion highlights. |
 | `General.Intensity` | `1.25` | Character brightness multiplier (>1 pushes into HDR/bloom). |
 | `General.HealthPotionIntensity` | `2` | Health potion brightness multiplier. |
+| `General.HighlightScrolls` | `true` | Cyan scroll / artifact chest highlights. |
+| `General.ScrollIntensity` | `1.75` | Scroll brightness multiplier. |
 | `General.RescanInterval` | `0.5` | Seconds between scans for spawned/despawned characters. |
 | `Colors.Enemy` | `#FF2828` | Enemy highlight color (HTML color). |
 | `Colors.Ally` | `#28FF50` | Ally highlight color (HTML color). |
 | `Colors.HealthPotion` | `#FF00FF` | Health potion highlight color (HTML color). |
+| `Colors.Scroll` | `#00FFFF` | Scroll / artifact chest highlight color (HTML color). |
 | `Input.ToggleKey` / `Input.DumpKey` | `F9` / `F8` | InputSystem key names. |
 
 ## How it works
@@ -41,7 +44,7 @@ The mod never replaces or patches game assets; it works per-renderer at runtime 
 
 Only `MeshRenderer` and `SkinnedMeshRenderer` are considered, so particles, trails, beams and other VFX are left alone.
 
-**Discovery:** enemies come from the game's own `Enemy.AllEnemies` static list, using `Enemy.visualsRoot` when present; allies are found via `PlayerMotor` components (skipped for the local player if `HighlightLocalPlayer` is off); health potions via `HealthPickup` components, highlighting only their `Visual` subtree (the bottle + fluid) rather than the ground circle/respawn effects. New spawns are picked up by a rescan every `RescanInterval` seconds; dead characters, collected potions and scene changes are pruned automatically.
+**Discovery:** enemies come from the game's own `Enemy.AllEnemies` static list, using `Enemy.visualsRoot` when present; allies are found via `PlayerMotor` components (skipped for the local player if `HighlightLocalPlayer` is off); health potions via `HealthPickup` components, highlighting only their `Visual` subtree (the bottle + fluid) rather than the ground circle/respawn effects; scrolls via `ArtifactChestWithPickup` (chests) plus standalone `ArtifactPickUp` scroll models that aren't part of a chest. Chests that are also enemies (cursed/mimic chests) keep the red enemy highlight instead of cyan. New spawns are picked up by a rescan every `RescanInterval` seconds; dead characters, collected potions and scene changes are pruned automatically.
 
 Note: the game's own hit-flash briefly overrides the highlight when something takes damage; the highlight returns on the next frame. That's the game's damage feedback, not the mod turning off.
 
@@ -51,7 +54,7 @@ Note: the game's own hit-flash briefly overrides the highlight when something ta
 src/VisibilityMod/
   VisibilityMod.csproj     # net6.0, references BepInEx core + interop assemblies from the game dir
   PluginInfo.cs            # GUID / name / version
-  HighlightKind.cs         # Enemy / Ally / HealthPotion categories
+  HighlightKind.cs         # Enemy / Ally / HealthPotion / Scroll categories
   Plugin.cs                # entry point: config, IL2CPP injection, controller GameObject
   ModConfig.cs             # BepInEx config entries + color/key parsing
   HighlightController.cs   # injected MonoBehaviour: hotkeys, discovery, per-frame apply

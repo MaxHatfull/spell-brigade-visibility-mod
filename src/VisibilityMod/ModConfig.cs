@@ -11,11 +11,14 @@ internal sealed class ModConfig
     public ConfigEntry<bool> HighlightAllies;
     public ConfigEntry<bool> HighlightLocalPlayer;
     public ConfigEntry<bool> HighlightHealthPotions;
+    public ConfigEntry<bool> HighlightScrolls;
     public ConfigEntry<string> EnemyColor;
     public ConfigEntry<string> AllyColor;
     public ConfigEntry<string> HealthPotionColor;
+    public ConfigEntry<string> ScrollColor;
     public ConfigEntry<float> Intensity;
     public ConfigEntry<float> HealthPotionIntensity;
+    public ConfigEntry<float> ScrollIntensity;
     public ConfigEntry<string> ToggleKey;
     public ConfigEntry<string> DumpKey;
     public ConfigEntry<float> RescanInterval;
@@ -43,6 +46,12 @@ internal sealed class ModConfig
         HealthPotionIntensity = config.Bind("General", "HealthPotionIntensity", 2f,
             "Brightness multiplier for the health potion highlight.");
 
+        HighlightScrolls = config.Bind("General", "HighlightScrolls", true,
+            "Add a cyan highlight to scrolls / artifact chests lying in the world.");
+
+        ScrollIntensity = config.Bind("General", "ScrollIntensity", 1.75f,
+            "Brightness multiplier for the scroll highlight.");
+
         RescanInterval = config.Bind("General", "RescanInterval", 0.5f,
             "Seconds between scans for newly spawned/despawned characters.");
 
@@ -54,6 +63,9 @@ internal sealed class ModConfig
 
         HealthPotionColor = config.Bind("Colors", "HealthPotion", "#FF00FF",
             "Additive highlight color for health potions, as a HTML color (#RRGGBB or #RRGGBBAA).");
+
+        ScrollColor = config.Bind("Colors", "Scroll", "#00FFFF",
+            "Additive highlight color for scrolls / artifact chests, as a HTML color (#RRGGBB or #RRGGBBAA).");
 
         ToggleKey = config.Bind("Input", "ToggleKey", "F9",
             "Key (Unity InputSystem Key name, e.g. F9) that toggles the highlights.");
@@ -67,6 +79,8 @@ internal sealed class ModConfig
     public Color GetAllyColor() => ParseColor(AllyColor.Value, new Color(0.16f, 1f, 0.31f, 1f));
 
     public Color GetHealthPotionColor() => ParseColor(HealthPotionColor.Value, new Color(1f, 0f, 1f, 1f));
+
+    public Color GetScrollColor() => ParseColor(ScrollColor.Value, new Color(0f, 1f, 1f, 1f));
 
     public Key GetToggleKey() => ParseKey(ToggleKey.Value, Key.F9);
 
