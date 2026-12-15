@@ -2,6 +2,8 @@
 
 A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies**, an additive **green highlight to allies** (wizards), a bright **magenta highlight to health potions**, a **cyan highlight to scrolls / artifact chests**, and a **line from your wizard to active pings**, without modifying any game files.
 
+![The mod in action: enemies glow red, your wizard glows green](docs/screenshot.png)
+
 ## Install (for players)
 
 You need **The Spell Brigade on Steam (Windows)** and about five minutes. No programming tools required.
