@@ -25,6 +25,7 @@ internal static class HighlightMaterials
     public static readonly int SurfaceId = Shader.PropertyToID("_Surface");
     public static readonly int SurfaceTypeId = Shader.PropertyToID("_SurfaceType");
     public static readonly int BlendId = Shader.PropertyToID("_Blend");
+    public static readonly int ZTestId = Shader.PropertyToID("_ZTest");
 
     private static Shader _additiveShader;
     private static bool _additiveShaderSearched;
@@ -113,6 +114,17 @@ internal static class HighlightMaterials
             material.SetColor(BaseColorId, color);
         if (material.HasProperty(ColorId))
             material.SetColor(ColorId, color);
+    }
+
+    /// <summary>Makes a material render on top of world geometry, if its shader allows it.</summary>
+    public static void TrySetSeeThrough(Material material)
+    {
+        if (material == null)
+            return;
+
+        if (material.HasProperty(ZTestId))
+            material.SetInt(ZTestId, (int)CompareFunction.Always);
+        material.renderQueue = 4000;
     }
 
     /// <summary>

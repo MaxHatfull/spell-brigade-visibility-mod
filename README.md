@@ -1,6 +1,6 @@
 # Spell Brigade Visibility Mod
 
-A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies**, an additive **green highlight to allies** (wizards), a bright **magenta highlight to health potions** and a **cyan highlight to scrolls / artifact chests**, without modifying any game files.
+A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies**, an additive **green highlight to allies** (wizards), a bright **magenta highlight to health potions**, a **cyan highlight to scrolls / artifact chests**, and a **line from your wizard to active pings**, without modifying any game files.
 
 ## Usage
 
@@ -34,6 +34,11 @@ A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to
 | `Colors.HealthPotion` | `#FF00FF` | Health potion highlight color (HTML color). |
 | `Colors.Scroll` | `#00FFFF` | Scroll / artifact chest highlight color (HTML color). |
 | `Input.ToggleKey` / `Input.DumpKey` | `F9` / `F8` | InputSystem key names. |
+| `PingLines.Enabled` | `true` | Draw a line from your wizard to active pings. |
+| `PingLines.Color` | `#FFD700` | Ping line color (HTML color). |
+| `PingLines.Intensity` | `1.5` | Ping line brightness multiplier. |
+| `PingLines.Width` | `0.06` | Line width in metres. |
+| `PingLines.SeeThroughWalls` | `true` | Draw lines over world geometry if the shader allows it. |
 
 ## How it works
 
@@ -48,6 +53,8 @@ Only `MeshRenderer` and `SkinnedMeshRenderer` are considered, so particles, trai
 
 Note: the game's own hit-flash briefly overrides the highlight when something takes damage; the highlight returns on the next frame. That's the game's damage feedback, not the mod turning off.
 
+**Ping lines:** a Harmony postfix on `PingPerformer.PerformPing` reports every ping (object pings and ground/location pings, on all clients) together with the game's own ping visibility duration. While a ping is active, a world-space `LineRenderer` (additive, camera-facing, width/color configurable) is drawn from the local wizard's chest to the ping's `pingableTransform` (or the ping object's position), updated every frame so it follows moving targets and your own movement. Re-pinging the same object extends the line instead of duplicating it; lines disappear when the ping expires, is deactivated, or its target is destroyed.
+
 ### Project layout
 
 ```
@@ -60,6 +67,8 @@ src/VisibilityMod/
   HighlightController.cs   # injected MonoBehaviour: hotkeys, discovery, per-frame apply
   HighlightTarget.cs       # per-character renderer tracking, emission/overlay setup, cleanup
   HighlightMaterials.cs    # additive material + emission property helpers
+  PingLineController.cs    # injected MonoBehaviour: ping line lifetime + LineRenderer management
+  PerformPingPatch.cs      # Harmony postfix on PingPerformer.PerformPing
 ```
 
 ## Environment (local)

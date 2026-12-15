@@ -19,6 +19,11 @@ internal sealed class ModConfig
     public ConfigEntry<float> Intensity;
     public ConfigEntry<float> HealthPotionIntensity;
     public ConfigEntry<float> ScrollIntensity;
+    public ConfigEntry<bool> PingLinesEnabled;
+    public ConfigEntry<string> PingLineColor;
+    public ConfigEntry<float> PingLineIntensity;
+    public ConfigEntry<float> PingLineWidth;
+    public ConfigEntry<bool> PingLineSeeThrough;
     public ConfigEntry<string> ToggleKey;
     public ConfigEntry<string> DumpKey;
     public ConfigEntry<float> RescanInterval;
@@ -67,6 +72,21 @@ internal sealed class ModConfig
         ScrollColor = config.Bind("Colors", "Scroll", "#00FFFF",
             "Additive highlight color for scrolls / artifact chests, as a HTML color (#RRGGBB or #RRGGBBAA).");
 
+        PingLinesEnabled = config.Bind("PingLines", "Enabled", true,
+            "Draw a line from your wizard to active pings (object and location pings).");
+
+        PingLineColor = config.Bind("PingLines", "Color", "#FFD700",
+            "Color of the ping line, as a HTML color (#RRGGBB or #RRGGBBAA).");
+
+        PingLineIntensity = config.Bind("PingLines", "Intensity", 1.5f,
+            "Brightness multiplier for the ping line.");
+
+        PingLineWidth = config.Bind("PingLines", "Width", 0.06f,
+            "Width of the ping line in world units (metres).");
+
+        PingLineSeeThrough = config.Bind("PingLines", "SeeThroughWalls", true,
+            "Draw ping lines on top of world geometry when the shader supports it.");
+
         ToggleKey = config.Bind("Input", "ToggleKey", "F9",
             "Key (Unity InputSystem Key name, e.g. F9) that toggles the highlights.");
 
@@ -81,6 +101,8 @@ internal sealed class ModConfig
     public Color GetHealthPotionColor() => ParseColor(HealthPotionColor.Value, new Color(1f, 0f, 1f, 1f));
 
     public Color GetScrollColor() => ParseColor(ScrollColor.Value, new Color(0f, 1f, 1f, 1f));
+
+    public Color GetPingLineColor() => ParseColor(PingLineColor.Value, new Color(1f, 0.84f, 0f, 1f));
 
     public Key GetToggleKey() => ParseKey(ToggleKey.Value, Key.F9);
 
