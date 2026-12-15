@@ -38,6 +38,7 @@ internal sealed class HighlightTarget
     public int MeshRendererCount { get; private set; }
     public int SkinnedRendererCount { get; private set; }
     public int SkippedEffectCount { get; private set; }
+    public bool UsedHitFlashList { get; private set; }
 
     public HighlightTarget(Component source, Transform visualRoot, HighlightKind kind)
     {
@@ -105,7 +106,8 @@ internal sealed class HighlightTarget
             }
         }
 
-        return added > 0;
+        UsedHitFlashList = added > 0;
+        return UsedHitFlashList;
     }
 
     private void AddRenderer(Renderer renderer)
@@ -123,6 +125,8 @@ internal sealed class HighlightTarget
         var entry = CreateEntry(renderer);
         if (entry != null)
             _entries.Add(entry);
+        else
+            SkippedEffectCount++;
     }
 
     /// <summary>Skips particle/spell/effect subtrees so only the character body is highlighted.</summary>
@@ -142,7 +146,7 @@ internal sealed class HighlightTarget
         return false;
     }
 
-    private static Entry CreateEntry(Renderer renderer)
+    private Entry CreateEntry(Renderer renderer)
     {
         var entry = new Entry { Source = renderer };
         var material = renderer.sharedMaterial;
@@ -160,9 +164,10 @@ internal sealed class HighlightTarget
         }
 
         // Fallback: draw the same mesh/bones a second time with an additive material.
-        // Never do this for transparent materials: duplicating large translucent VFX
-        // (boss ability cones/circles) additively would wash out the whole screen.
-        if (IsTransparent(material))
+        // For characters, never do this for transparent materials: duplicating large
+        // translucent VFX (boss ability cones/circles) additively would wash out the screen.
+        // Pickups (potions, scrolls) are small and keep the old behaviour.
+        if ((Kind == HighlightKind.Enemy || Kind == HighlightKind.Ally) && IsTransparent(material))
             return null;
 
         entry.OverlayMaterial = HighlightMaterials.CreateOverlayMaterial(material, Color.white);
@@ -310,6 +315,7 @@ internal sealed class HighlightTarget
         MeshRendererCount = 0;
         SkinnedRendererCount = 0;
         SkippedEffectCount = 0;
+        UsedHitFlashList = false;
     }
 
     public string Describe()
@@ -324,9 +330,13 @@ internal sealed class HighlightTarget
                 shaders.Add(material.shader.name);
         }
 
-        return $"{Kind.ToString().ToLowerInvariant()} '{Source.name}' root '{VisualRoot.name}': " +
+        string discovery = (Kind == HighlightKind.Enemy || Kind == HighlightKind.Ally)
+            ? (UsedHitFlashList ? "hit-flash list" : "renderer scan")
+            : "pickup scan";
+
+        return $"{Kind.ToString().ToLowerInvariant()} '{Source.name}' root '{VisualRoot.name}' [{discovery}]: " +
                $"found {MeshRendererCount} mesh + {SkinnedRendererCount} skinned renderers " +
-               $"({SkippedEffectCount} effects skipped) -> {_entries.Count} highlighted " +
+               $"({SkippedEffectCount} skipped) -> {_entries.Count} highlighted " +
                $"({emission} emission, {overlay} overlay), shaders: {string.Join(", ", shaders)}";
     }
 }
