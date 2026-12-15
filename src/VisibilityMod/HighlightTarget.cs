@@ -30,7 +30,8 @@ internal sealed class HighlightTarget
     private MaterialPropertyBlock _syncBlock;
 
     public Component Source { get; }
-    public bool IsEnemy { get; }
+    public HighlightKind Kind { get; }
+    public bool IsEnemy => Kind == HighlightKind.Enemy;
     public Transform VisualRoot { get; private set; }
 
     public int RendererCount => _entries.Count;
@@ -38,10 +39,10 @@ internal sealed class HighlightTarget
     public int SkinnedRendererCount { get; private set; }
     public int SkippedEffectCount { get; private set; }
 
-    public HighlightTarget(Component source, Transform visualRoot, bool isEnemy)
+    public HighlightTarget(Component source, Transform visualRoot, HighlightKind kind)
     {
         Source = source;
-        IsEnemy = isEnemy;
+        Kind = kind;
         VisualRoot = visualRoot;
         Rebuild();
     }
@@ -269,7 +270,7 @@ internal sealed class HighlightTarget
                 shaders.Add(material.shader.name);
         }
 
-        return $"{(IsEnemy ? "enemy" : "ally")} '{Source.name}' root '{VisualRoot.name}': " +
+        return $"{Kind.ToString().ToLowerInvariant()} '{Source.name}' root '{VisualRoot.name}': " +
                $"found {MeshRendererCount} mesh + {SkinnedRendererCount} skinned renderers " +
                $"({SkippedEffectCount} effects skipped) -> {_entries.Count} highlighted " +
                $"({emission} emission, {overlay} overlay), shaders: {string.Join(", ", shaders)}";

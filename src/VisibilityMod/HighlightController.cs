@@ -101,18 +101,38 @@ public class HighlightController : MonoBehaviour
 
         try
         {
-            var config = Plugin.Config;
-            var enemyColor = config.GetEnemyColor();
-            var allyColor = config.GetAllyColor();
-            float intensity = Mathf.Max(0f, config.Intensity.Value);
-
             foreach (var target in _targets)
-                target.Apply(target.IsEnemy ? enemyColor : allyColor, intensity);
+            {
+                GetHighlight(target.Kind, out var color, out float intensity);
+                target.Apply(color, intensity);
+            }
         }
         catch (Exception e)
         {
             LogThrottled(e);
         }
+    }
+
+    private static void GetHighlight(HighlightKind kind, out Color color, out float intensity)
+    {
+        var config = Plugin.Config;
+        switch (kind)
+        {
+            case HighlightKind.HealthPotion:
+                color = config.GetHealthPotionColor();
+                intensity = config.HealthPotionIntensity.Value;
+                break;
+            case HighlightKind.Ally:
+                color = config.GetAllyColor();
+                intensity = config.Intensity.Value;
+                break;
+            default:
+                color = config.GetEnemyColor();
+                intensity = config.Intensity.Value;
+                break;
+        }
+
+        intensity = Mathf.Max(0f, intensity);
     }
 
     private void HandleHotkeys()
@@ -149,13 +169,13 @@ public class HighlightController : MonoBehaviour
                         continue;
 
                     var root = enemy.visualsRoot != null ? enemy.visualsRoot : enemy.transform;
-                    AddTarget(enemy, root, true);
+                    AddTarget(enemy, root, HighlightKind.Enemy);
                 }
             }
         }
         else
         {
-            RemoveTargets(true);
+            RemoveTargets(HighlightKind.Enemy);
         }
 
         if (config.HighlightAllies.Value)
@@ -167,36 +187,57 @@ public class HighlightController : MonoBehaviour
                 if (!config.HighlightLocalPlayer.Value && player.IsOwner)
                     continue;
 
-                AddTarget(player, player.transform, false);
+                AddTarget(player, player.transform, HighlightKind.Ally);
             }
         }
         else
         {
-            RemoveTargets(false);
+            RemoveTargets(HighlightKind.Ally);
+        }
+
+        if (config.HighlightHealthPotions.Value)
+        {
+            foreach (var potion in UnityEngine.Object.FindObjectsOfType<HealthPickup>())
+            {
+                if (potion == null)
+                    continue;
+
+                // Only the bottle itself, not the ground circle/respawn cylinder effects.
+                var root = potion.transform.Find("Visual");
+                AddTarget(potion, root != null ? root : potion.transform, HighlightKind.HealthPotion);
+            }
+        }
+        else
+        {
+            RemoveTargets(HighlightKind.HealthPotion);
         }
 
         if (_targets.Count != _lastTrackedCount)
         {
             _lastTrackedCount = _targets.Count;
-            int enemies = 0;
+            int enemies = 0, allies = 0, potions = 0;
             foreach (var target in _targets)
             {
-                if (target.IsEnemy)
-                    enemies++;
+                switch (target.Kind)
+                {
+                    case HighlightKind.Enemy: enemies++; break;
+                    case HighlightKind.Ally: allies++; break;
+                    case HighlightKind.HealthPotion: potions++; break;
+                }
             }
 
-            Plugin.Log.LogInfo($"Tracking {_targets.Count} characters ({enemies} enemies, {_targets.Count - enemies} allies).");
+            Plugin.Log.LogInfo($"Tracking {_targets.Count} objects ({enemies} enemies, {allies} allies, {potions} health potions).");
         }
     }
 
-    private void AddTarget(Component source, Transform visualRoot, bool isEnemy)
+    private void AddTarget(Component source, Transform visualRoot, HighlightKind kind)
     {
         if (source == null || visualRoot == null)
             return;
 
         foreach (var target in _targets)
         {
-            if (target.Source == source && target.IsEnemy == isEnemy)
+            if (target.Source == source && target.Kind == kind)
             {
                 // Visuals can be instantiated after the character itself; keep retrying
                 // until we actually found renderers to highlight.
@@ -210,7 +251,7 @@ public class HighlightController : MonoBehaviour
             }
         }
 
-        var created = new HighlightTarget(source, visualRoot, isEnemy);
+        var created = new HighlightTarget(source, visualRoot, kind);
         _targets.Add(created);
         if (created.RendererCount > 0)
             Plugin.Log.LogInfo(created.Describe());
@@ -230,11 +271,11 @@ public class HighlightController : MonoBehaviour
         }
     }
 
-    private void RemoveTargets(bool enemies)
+    private void RemoveTargets(HighlightKind kind)
     {
         for (int i = _targets.Count - 1; i >= 0; i--)
         {
-            if (_targets[i].IsEnemy != enemies)
+            if (_targets[i].Kind != kind)
                 continue;
 
             _targets[i].Clear();

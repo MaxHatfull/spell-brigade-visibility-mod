@@ -10,9 +10,12 @@ internal sealed class ModConfig
     public ConfigEntry<bool> HighlightEnemies;
     public ConfigEntry<bool> HighlightAllies;
     public ConfigEntry<bool> HighlightLocalPlayer;
+    public ConfigEntry<bool> HighlightHealthPotions;
     public ConfigEntry<string> EnemyColor;
     public ConfigEntry<string> AllyColor;
+    public ConfigEntry<string> HealthPotionColor;
     public ConfigEntry<float> Intensity;
+    public ConfigEntry<float> HealthPotionIntensity;
     public ConfigEntry<string> ToggleKey;
     public ConfigEntry<string> DumpKey;
     public ConfigEntry<float> RescanInterval;
@@ -31,8 +34,14 @@ internal sealed class ModConfig
         HighlightLocalPlayer = config.Bind("General", "HighlightLocalPlayer", true,
             "Also highlight your own wizard (only used when HighlightAllies is on).");
 
+        HighlightHealthPotions = config.Bind("General", "HighlightHealthPotions", true,
+            "Add a bright magenta highlight to health potions lying in the world.");
+
         Intensity = config.Bind("General", "Intensity", 1.25f,
-            "Brightness multiplier for the highlight. Values above 1 push into HDR/bloom.");
+            "Brightness multiplier for the character highlights. Values above 1 push into HDR/bloom.");
+
+        HealthPotionIntensity = config.Bind("General", "HealthPotionIntensity", 2f,
+            "Brightness multiplier for the health potion highlight.");
 
         RescanInterval = config.Bind("General", "RescanInterval", 0.5f,
             "Seconds between scans for newly spawned/despawned characters.");
@@ -42,6 +51,9 @@ internal sealed class ModConfig
 
         AllyColor = config.Bind("Colors", "Ally", "#28FF50",
             "Additive highlight color for allies, as a HTML color (#RRGGBB or #RRGGBBAA).");
+
+        HealthPotionColor = config.Bind("Colors", "HealthPotion", "#FF00FF",
+            "Additive highlight color for health potions, as a HTML color (#RRGGBB or #RRGGBBAA).");
 
         ToggleKey = config.Bind("Input", "ToggleKey", "F9",
             "Key (Unity InputSystem Key name, e.g. F9) that toggles the highlights.");
@@ -53,6 +65,8 @@ internal sealed class ModConfig
     public Color GetEnemyColor() => ParseColor(EnemyColor.Value, new Color(1f, 0.16f, 0.16f, 1f));
 
     public Color GetAllyColor() => ParseColor(AllyColor.Value, new Color(0.16f, 1f, 0.31f, 1f));
+
+    public Color GetHealthPotionColor() => ParseColor(HealthPotionColor.Value, new Color(1f, 0f, 1f, 1f));
 
     public Key GetToggleKey() => ParseKey(ToggleKey.Value, Key.F9);
 
