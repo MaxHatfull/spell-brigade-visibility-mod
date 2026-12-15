@@ -1,0 +1,30 @@
+# Build outputs
+bin/
+obj/
+build/
+dist/
+*.nupkg
+
+# IDE / editor
+.vs/
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.user
+*.suo
+*.userprefs
+*.sln.iml
+
+# Rider / ReSharper
+_ReSharper*/
+*.DotSettings.user
+.idea.*/
+*.rider*
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
