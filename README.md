@@ -2,7 +2,51 @@
 
 A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies**, an additive **green highlight to allies** (wizards), a bright **magenta highlight to health potions**, a **cyan highlight to scrolls / artifact chests**, and a **line from your wizard to active pings**, without modifying any game files.
 
-## Usage
+## Install (for players)
+
+You need **The Spell Brigade on Steam (Windows)** and about five minutes. No programming tools required.
+
+There are two parts: **BepInEx** (the mod loader — you only ever install this once, and other mods use it too) and **VisibilityMod.dll** (this mod).
+
+### Option A — with a mod manager (r2modman)
+
+1. Install [r2modman](https://thunderstore.io/c/the-spell-brigade/p/ebkr/r2modman/) if you don't have it.
+2. Open it, pick **The Spell Brigade**, and select your profile.
+3. Install **BepInExPack IL2CPP** (by BepInEx) from the mod list.
+4. Go to **Settings → Browse profile folder**.
+5. Copy `VisibilityMod.dll` into `BepInEx\plugins\VisibilityMod\` there (create the `VisibilityMod` folder yourself).
+6. Launch with **Start modded**.
+
+### Option B — manual install (no mod manager)
+
+1. In Steam, right-click **The Spell Brigade → Manage → Browse local files**. Leave that folder open.
+2. Download [BepInExPack IL2CPP](https://thunderstore.io/c/the-spell-brigade/p/BepInEx/BepInExPack_IL2CPP/) (the **Download** button) and open the zip.
+3. Inside the zip, open the `BepInExPack` folder and copy **everything in it** (the `BepInEx` and `dotnet` folders, `winhttp.dll`, `doorstop_config.ini`, ...) into the game folder, next to `TheSpellBrigade.exe`.
+4. Start the game once, then close it. The first launch can take a minute while BepInEx sets itself up.
+5. Copy `VisibilityMod.dll` into `BepInEx\plugins\VisibilityMod\` in the game folder (create the `VisibilityMod` folder yourself).
+6. Launch the game as usual — the Steam **Play** button is fine.
+
+### How to tell it's working
+
+- A small console window titled **BepInEx ... TheSpellBrigade** opens alongside the game. That's the mod loader: minimize it, don't close it.
+- In a run: enemies glow **red**, wizards **green**, health potions **magenta**, scrolls/chests **cyan**, and pinging draws a **line** from your wizard to the ping.
+- **F9** toggles everything on/off.
+
+### Changing colors or brightness
+
+Open `BepInEx\config\maxhatfull.spellbrigade.visibilitymod.cfg` in Notepad (it's created the first time you run the game with the mod). Colors are HTML hex codes like `#FF00FF`; `Intensity` values are brightness (higher = brighter). Save the file and restart the game.
+
+### Turning it off / uninstalling
+
+- Just this mod: delete `VisibilityMod.dll` from `BepInEx\plugins\VisibilityMod\`.
+- All mods at once: rename `winhttp.dll` in the game folder to `winhttp.dll.disabled` (rename it back to re-enable).
+
+### Good to know
+
+- Windows only, built for the current Steam version of the game. If the game updates and something stops working, ask whoever shared the mod with you for a new build.
+- It's purely visual and only affects your own screen — your friends don't need it installed for you to use it. As with any mod, use it in multiplayer at your own risk.
+
+## Build it yourself (development)
 
 1. Build (this also installs the plugin into the game folder):
    ```powershell
