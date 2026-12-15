@@ -91,7 +91,7 @@ The mod never replaces or patches game assets; it works per-renderer at runtime 
 1. **Emission (preferred):** many of the game's character shaders (e.g. `Shader Graphs/BakedVertexAnimation_Lit`) expose an HDR emission color (`_EmissionColor`, `_Emmision`, ...). The mod sets that color through a `MaterialPropertyBlock`, merged with the block the game itself writes (so hit-flash and animation properties are preserved). Emission is added on top of the normal shading — a genuinely additive highlight with no extra draw calls. If the shader has an emission map, it is overridden with white in the block so the highlight is not masked out.
 2. **Additive overlay (fallback):** for shaders without emission, a duplicate `MeshRenderer`/`SkinnedMeshRenderer` is created as a child of the original, sharing the same mesh and (for skinned meshes) the same animated bones. Its material is either a clone of the original with `SrcBlend/DstBlend = One/One` (keeps shader-driven animation) or a URP unlit/particles material already present in the build, tinted red/green.
 
-Only `MeshRenderer` and `SkinnedMeshRenderer` are considered, so particles, trails, beams and other VFX are left alone.
+Only `MeshRenderer` and `SkinnedMeshRenderer` are considered, so particles, trails, beams and other VFX are left alone. For enemies and allies the mod prefers the game's own `HitEffectVisualizer.flashableRenderers` list (exactly the body renderers the game flashes on hit), which keeps ability/attack meshes out of the highlight. As extra safety, `Effects`/`VFX` subtrees are excluded and **additive overlays are never created for transparent materials** — duplicating large translucent VFX (e.g. the toad boss's pull cone) additively would wash out the screen.
 
 **Discovery:** enemies come from the game's own `Enemy.AllEnemies` static list, using `Enemy.visualsRoot` when present; allies are found via `PlayerMotor` components (skipped for the local player if `HighlightLocalPlayer` is off); health potions via `HealthPickup` components, highlighting only their `Visual` subtree (the bottle + fluid) rather than the ground circle/respawn effects; scrolls via `ArtifactChestWithPickup` (chests) plus standalone `ArtifactPickUp` scroll models that aren't part of a chest. Chests that are also enemies (cursed/mimic chests) keep the red enemy highlight instead of cyan. New spawns are picked up by a rescan every `RescanInterval` seconds; dead characters, collected potions and scene changes are pruned automatically.
 
@@ -147,7 +147,7 @@ Notes:
 
 ## Build details
 
-`GameDir` defaults to the install path above; override with `-p:GameDir=...` or the `SPELL_BRIGADE_DIR` environment variable. The build copies `VisibilityMod.dll` + `.pdb` to `<GameDir>\BepInEx\plugins\VisibilityMod\`.
+`GameDir` defaults to the install path above; override with `-p:GameDir=...` or the `SPELL_BRIGADE_DIR` environment variable. The build copies `VisibilityMod.dll` + `.pdb` to `<GameDir>\BepInEx\plugins\VisibilityMod\`. **Close the game before building** — a running game locks the plugin DLL and the deploy step will fail.
 
 Two IL2CPP quirks worth knowing: `BasePlugin` lives in `BepInEx.Unity.IL2CPP`, and `<Nullable>` must stay `disable`d because of the `Il2Cppmscorlib` reference.
 

@@ -55,6 +55,11 @@ internal sealed class HighlightTarget
         if (!IsAlive)
             return;
 
+        // Characters: prefer the exact set of body renderers the game itself flashes on hit.
+        // This keeps ability/attack VFX (cones, circles, ...) out of the highlight.
+        if (TryBuildFromHitFlashRenderers())
+            return;
+
         // Query the concrete renderer types directly: GetComponentsInChildren<Renderer>()
         // can hand back base-typed IL2CPP wrappers, which breaks 'is MeshRenderer' checks.
         foreach (var renderer in VisualRoot.GetComponentsInChildren<MeshRenderer>(true))
@@ -70,6 +75,39 @@ internal sealed class HighlightTarget
         }
     }
 
+    private bool TryBuildFromHitFlashRenderers()
+    {
+        if (Kind != HighlightKind.Enemy && Kind != HighlightKind.Ally)
+            return false;
+
+        var hitEffects = VisualRoot.GetComponentsInChildren<HitEffectVisualizer>(true);
+        if (hitEffects.Length == 0 && Source != null)
+            hitEffects = Source.GetComponentsInChildren<HitEffectVisualizer>(true);
+
+        int added = 0;
+        foreach (var hitEffect in hitEffects)
+        {
+            if (hitEffect == null || hitEffect.flashableRenderers == null)
+                continue;
+
+            foreach (var renderer in hitEffect.flashableRenderers)
+            {
+                if (renderer == null)
+                    continue;
+
+                if (renderer.TryCast<SkinnedMeshRenderer>() != null)
+                    SkinnedRendererCount++;
+                else
+                    MeshRendererCount++;
+
+                AddRenderer(renderer);
+                added++;
+            }
+        }
+
+        return added > 0;
+    }
+
     private void AddRenderer(Renderer renderer)
     {
         if (renderer == null)
@@ -82,7 +120,9 @@ internal sealed class HighlightTarget
             return;
         }
 
-        _entries.Add(CreateEntry(renderer));
+        var entry = CreateEntry(renderer);
+        if (entry != null)
+            _entries.Add(entry);
     }
 
     /// <summary>Skips particle/spell/effect subtrees so only the character body is highlighted.</summary>
@@ -92,7 +132,7 @@ internal sealed class HighlightTarget
         while (current != null && current != VisualRoot)
         {
             string name = current.name;
-            if (name.EndsWith("Visualizer") || name == "PlayerEffects" ||
+            if (name.EndsWith("Visualizer") || name.EndsWith("Effects") || name == "VFX" ||
                 name.StartsWith("Ps_") || name.StartsWith("PS_") || name.StartsWith("Effect_"))
                 return true;
 
@@ -120,10 +160,24 @@ internal sealed class HighlightTarget
         }
 
         // Fallback: draw the same mesh/bones a second time with an additive material.
+        // Never do this for transparent materials: duplicating large translucent VFX
+        // (boss ability cones/circles) additively would wash out the whole screen.
+        if (IsTransparent(material))
+            return null;
+
         entry.OverlayMaterial = HighlightMaterials.CreateOverlayMaterial(material, Color.white);
         entry.OverlayUsesClonedMaterial = HighlightMaterials.SupportsBlendOverride(material);
         entry.Overlay = CreateOverlayRenderer(renderer, entry.OverlayMaterial);
         return entry;
+    }
+
+    private static bool IsTransparent(Material material)
+    {
+        if (material == null)
+            return false;
+
+        int queue = material.renderQueue >= 0 ? material.renderQueue : material.shader.renderQueue;
+        return queue >= (int)RenderQueue.Transparent;
     }
 
     private static Renderer CreateOverlayRenderer(Renderer source, Material material)
