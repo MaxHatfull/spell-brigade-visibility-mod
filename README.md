@@ -1,6 +1,57 @@
 # Spell Brigade Visibility Mod
 
-A mod for **The Spell Brigade** that adds an additive **red highlight to enemies** and an additive **green highlight to allies**.
+A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies** and an additive **green highlight to allies** (wizards), without modifying any game files.
+
+## Usage
+
+1. Build (this also installs the plugin into the game folder):
+   ```powershell
+   dotnet build src\VisibilityMod\VisibilityMod.csproj -c Debug
+   ```
+2. Launch The Spell Brigade (through Steam or `TheSpellBrigade.exe`) and start a run.
+3. In game:
+   - **F9** — toggle highlights on/off.
+   - **F8** — dump diagnostics to `BepInEx\LogOutput.log` (tracked character count, per-character renderer/shader strategy).
+
+### Configuration
+
+`BepInEx\config\maxhatfull.spellbrigade.visibilitymod.cfg` (created on first launch):
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `General.Enabled` | `true` | Master switch (F9 flips it at runtime). |
+| `General.HighlightEnemies` | `true` | Red enemy highlights. |
+| `General.HighlightAllies` | `true` | Green ally highlights. |
+| `General.HighlightLocalPlayer` | `true` | Also highlight your own wizard. |
+| `General.Intensity` | `1.25` | Brightness multiplier (>1 pushes into HDR/bloom). |
+| `General.RescanInterval` | `0.5` | Seconds between scans for spawned/despawned characters. |
+| `Colors.Enemy` | `#FF2828` | Enemy highlight color (HTML color). |
+| `Colors.Ally` | `#28FF50` | Ally highlight color (HTML color). |
+| `Input.ToggleKey` / `Input.DumpKey` | `F9` / `F8` | InputSystem key names. |
+
+## How it works
+
+The mod never replaces or patches game assets; it works per-renderer at runtime with two strategies, chosen automatically from the shader of each character renderer:
+
+1. **Emission (preferred):** many of the game's character shaders (e.g. `Shader Graphs/BakedVertexAnimation_Lit`) expose an HDR emission color (`_EmissionColor`, `_Emmision`, ...). The mod sets that color through a `MaterialPropertyBlock`, merged with the block the game itself writes (so hit-flash and animation properties are preserved). Emission is added on top of the normal shading — a genuinely additive highlight with no extra draw calls. If the shader has an emission map, it is overridden with white in the block so the highlight is not masked out.
+2. **Additive overlay (fallback):** for shaders without emission, a duplicate `MeshRenderer`/`SkinnedMeshRenderer` is created as a child of the original, sharing the same mesh and (for skinned meshes) the same animated bones. Its material is either a clone of the original with `SrcBlend/DstBlend = One/One` (keeps shader-driven animation) or a URP unlit/particles material already present in the build, tinted red/green.
+
+Only `MeshRenderer` and `SkinnedMeshRenderer` are considered, so particles, trails, beams and other VFX are left alone.
+
+**Discovery:** enemies come from the game's own `Enemy.AllEnemies` static list, using `Enemy.visualsRoot` when present; allies are found via `PlayerMotor` components (skipped for the local player if `HighlightLocalPlayer` is off). New spawns are picked up by a rescan every `RescanInterval` seconds; dead characters and scene changes are pruned automatically.
+
+### Project layout
+
+```
+src/VisibilityMod/
+  VisibilityMod.csproj     # net6.0, references BepInEx core + interop assemblies from the game dir
+  PluginInfo.cs            # GUID / name / version
+  Plugin.cs                # entry point: config, IL2CPP injection, controller GameObject
+  ModConfig.cs             # BepInEx config entries + color/key parsing
+  HighlightController.cs   # injected MonoBehaviour: hotkeys, discovery, per-frame apply
+  HighlightTarget.cs       # per-character renderer tracking, emission/overlay setup, cleanup
+  HighlightMaterials.cs    # additive material + emission property helpers
+```
 
 ## Environment (local)
 
@@ -16,47 +67,30 @@ A mod for **The Spell Brigade** that adds an additive **red highlight to enemies
 
 ### BepInEx setup (already done)
 
-Installed from the Thunderstore **BepInExPack IL2CPP 6.0.788** pack into the game folder:
+Installed from the Thunderstore **BepInExPack IL2CPP 6.0.788** pack into the game folder: `winhttp.dll`, `.doorstop_version`, `doorstop_config.ini`, `dotnet/` (bundled .NET 6 runtime), `BepInEx/`, plus the pack's `changelog.txt`.
 
-- `winhttp.dll`, `.doorstop_version`, `doorstop_config.ini`
-- `dotnet/` (bundled .NET 6 runtime)
-- `BepInEx/` (core, config, patchers, plugins)
-- `changelog.txt` (from the pack)
-
-The game was launched once so BepInEx could generate the interop assemblies into `BepInEx/interop/` (179 DLLs) and Unity base libs into `BepInEx/unity-libs/`. These live in the game folder and are not tracked in git.
+The game was launched once so BepInEx could generate interop assemblies into `BepInEx/interop/` (179 DLLs) and Unity base libs into `BepInEx/unity-libs/`. These live in the game folder and are not tracked in git. If the game updates, delete `BepInEx/interop` and let it regenerate, then rebuild the mod.
 
 Notes:
-- The game's own code lives in the generated **`BepInEx/interop/Runtime.dll`** (global namespace; `Assembly-CSharp.dll` only has a few helper types). Relevant-looking classes seen so far: `Enemy`, `HealthContainer`, `EnemyHealthContainer`, `CharacterSelectionResolver`, ...
-- `BepInEx/LogOutput.log` is written on each launch (includes Unity log lines).
+- The game's own code lives in the generated **`BepInEx/interop/Runtime.dll`** (global namespace; `Assembly-CSharp.dll` only has a few helper types). Useful classes: `Enemy` (with `AllEnemies`, `visualsRoot`), `PlayerMotor`, `PlayerHealthContainer`, `HealthContainer`.
+- `BepInEx/LogOutput.log` is written on each launch and includes Unity log lines plus the mod's diagnostics.
+- Character/enemy shaders are ShaderGraph-based (`Shader Graphs/BakedVertexAnimation_Lit`, `SketchySkin`, `FrameAnimationLit`, `UniversalLit`, ...). URP `Unlit`, `Particles/Unlit` and `Lit` are also present in the build, which is what the overlay fallback uses.
 
 ### Toolchain
 
 - `git` 2.50.1 on PATH.
 - .NET SDK `10.0.405` installed user-wide at `C:\Users\maxha\.dotnet` (via `dotnet-install.ps1`, no admin needed) and on the user `PATH` as `%USERPROFILE%\.dotnet`. Restart open terminals after a fresh install so they pick up the new `PATH`.
-- `ilspycmd` is installed at `%TEMP%\opencode\tools\ilspycmd.cmd` for decompiling/inspecting the interop assemblies.
+- `ilspycmd` at `%TEMP%\opencode\tools\ilspycmd.cmd` for decompiling/inspecting interop assemblies.
+- Python + UnityPy in `%TEMP%\opencode\venv` for offline inspection of game assets (shader names/properties).
 
-## Repo layout
+## Build details
 
-```
-src/VisibilityMod/
-  VisibilityMod.csproj   # net6.0, references BepInEx core + interop assemblies from the game dir
-  PluginInfo.cs          # GUID / name / version
-  Plugin.cs              # BepInEx IL2CPP plugin entry point
-```
+`GameDir` defaults to the install path above; override with `-p:GameDir=...` or the `SPELL_BRIGADE_DIR` environment variable. The build copies `VisibilityMod.dll` + `.pdb` to `<GameDir>\BepInEx\plugins\VisibilityMod\`.
 
-## Build & deploy
-
-```powershell
-dotnet build src\VisibilityMod\VisibilityMod.csproj -c Debug
-```
-
-The build automatically copies `VisibilityMod.dll` + `.pdb` to `<GameDir>\BepInEx\plugins\VisibilityMod\`.
-`GameDir` defaults to the install path above; override with `-p:GameDir=...` or the `SPELL_BRIGADE_DIR` environment variable.
-
-Launch the game and check `BepInEx\LogOutput.log` for `[Info :Visibility Mod] Visibility Mod v0.1.0 loaded.`
+Two IL2CPP quirks worth knowing: `BasePlugin` lives in `BepInEx.Unity.IL2CPP`, and `<Nullable>` must stay `disable`d because of the `Il2Cppmscorlib` reference.
 
 ## Status
 
-- BepInEx installed and verified working (plugin loads in-game).
-- Mod project scaffolded with a minimal `BasePlugin`; highlight rendering not yet implemented.
-- Next: identify enemy/ally character components in `Runtime.dll` and add an additive render pass (URP) drawing tracked renderers in red/green.
+- BepInEx installed; plugin loads, config file is generated, and the injected controller's update loop runs (verified via logs).
+- Highlight discovery/emission/overlay logic implemented.
+- **Next:** visual verification inside an actual run (needs gameplay), then tuning (intensity defaults, which renderers to include) and optionally packaging for Thunderstore.
