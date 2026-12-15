@@ -170,10 +170,25 @@ public class HighlightController : MonoBehaviour
         foreach (var target in _targets)
         {
             if (target.Source == source && target.IsEnemy == isEnemy)
-                return; // already tracked
+            {
+                // Visuals can be instantiated after the character itself; keep retrying
+                // until we actually found renderers to highlight.
+                if (target.RendererCount == 0)
+                {
+                    target.Rebuild();
+                    if (target.RendererCount > 0)
+                        Plugin.Log.LogInfo(target.Describe());
+                }
+                return;
+            }
         }
 
-        _targets.Add(new HighlightTarget(source, visualRoot, isEnemy));
+        var created = new HighlightTarget(source, visualRoot, isEnemy);
+        _targets.Add(created);
+        if (created.RendererCount > 0)
+            Plugin.Log.LogInfo(created.Describe());
+        else
+            Plugin.Log.LogWarning($"No highlightable renderers yet for '{source.name}' under '{visualRoot.name}'.");
     }
 
     private void PruneDeadTargets()

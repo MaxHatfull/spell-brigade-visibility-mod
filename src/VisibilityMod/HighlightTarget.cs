@@ -33,6 +33,9 @@ internal sealed class HighlightTarget
     public Transform VisualRoot { get; private set; }
 
     public int RendererCount => _entries.Count;
+    public int MeshRendererCount { get; private set; }
+    public int SkinnedRendererCount { get; private set; }
+    public int SkippedEffectCount { get; private set; }
 
     public HighlightTarget(Component source, Transform visualRoot, bool isEnemy)
     {
@@ -50,18 +53,51 @@ internal sealed class HighlightTarget
         if (!IsAlive)
             return;
 
-        var renderers = VisualRoot.GetComponentsInChildren<Renderer>(false);
-        foreach (var renderer in renderers)
+        // Query the concrete renderer types directly: GetComponentsInChildren<Renderer>()
+        // can hand back base-typed IL2CPP wrappers, which breaks 'is MeshRenderer' checks.
+        foreach (var renderer in VisualRoot.GetComponentsInChildren<MeshRenderer>(true))
         {
-            if (renderer == null)
-                continue;
-            if (renderer is not MeshRenderer && renderer is not SkinnedMeshRenderer)
-                continue; // skip particles, trails, lines, VFX
-            if (renderer.gameObject.name.StartsWith(OverlayName))
-                continue; // never highlight our own overlays
-
-            _entries.Add(CreateEntry(renderer));
+            MeshRendererCount++;
+            AddRenderer(renderer);
         }
+
+        foreach (var renderer in VisualRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            SkinnedRendererCount++;
+            AddRenderer(renderer);
+        }
+    }
+
+    private void AddRenderer(Renderer renderer)
+    {
+        if (renderer == null)
+            return;
+        if (renderer.gameObject.name.StartsWith(OverlayName))
+            return; // never highlight our own overlays
+        if (IsEffectRenderer(renderer.transform))
+        {
+            SkippedEffectCount++;
+            return;
+        }
+
+        _entries.Add(CreateEntry(renderer));
+    }
+
+    /// <summary>Skips particle/spell/effect subtrees so only the character body is highlighted.</summary>
+    private bool IsEffectRenderer(Transform transform)
+    {
+        var current = transform;
+        while (current != null && current != VisualRoot)
+        {
+            string name = current.name;
+            if (name.EndsWith("Visualizer") || name == "PlayerEffects" ||
+                name.StartsWith("Ps_") || name.StartsWith("PS_") || name.StartsWith("Effect_"))
+                return true;
+
+            current = current.parent;
+        }
+
+        return false;
     }
 
     private static Entry CreateEntry(Renderer renderer)
@@ -97,7 +133,8 @@ internal sealed class HighlightTarget
         overlayObject.layer = source.gameObject.layer;
 
         Renderer overlay;
-        if (source is SkinnedMeshRenderer skinned)
+        var skinned = source.TryCast<SkinnedMeshRenderer>();
+        if (skinned != null)
         {
             var clone = overlayObject.AddComponent<SkinnedMeshRenderer>();
             clone.sharedMesh = skinned.sharedMesh;
@@ -197,6 +234,9 @@ internal sealed class HighlightTarget
         }
 
         _entries.Clear();
+        MeshRendererCount = 0;
+        SkinnedRendererCount = 0;
+        SkippedEffectCount = 0;
     }
 
     public string Describe()
@@ -211,7 +251,9 @@ internal sealed class HighlightTarget
                 shaders.Add(material.shader.name);
         }
 
-        return $"{(IsEnemy ? "enemy" : "ally")} '{Source.name}': {_entries.Count} renderers " +
+        return $"{(IsEnemy ? "enemy" : "ally")} '{Source.name}' root '{VisualRoot.name}': " +
+               $"found {MeshRendererCount} mesh + {SkinnedRendererCount} skinned renderers " +
+               $"({SkippedEffectCount} effects skipped) -> {_entries.Count} highlighted " +
                $"({emission} emission, {overlay} overlay), shaders: {string.Join(", ", shaders)}";
     }
 }
