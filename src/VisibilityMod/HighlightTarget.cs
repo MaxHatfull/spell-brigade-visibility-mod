@@ -16,6 +16,7 @@ internal sealed class HighlightTarget
     private sealed class Entry
     {
         public Renderer Source;
+        public Material SourceMaterial;
         public bool UseEmission;
         public int EmissionColorId = -1;
         public int EmissionMapId = -1;
@@ -104,6 +105,7 @@ internal sealed class HighlightTarget
     {
         var entry = new Entry { Source = renderer };
         var material = renderer.sharedMaterial;
+        entry.SourceMaterial = material;
 
         if (HighlightMaterials.TryGetEmissionProperties(material, out int colorId, out int mapId))
         {
@@ -178,6 +180,11 @@ internal sealed class HighlightTarget
         if (!IsAlive)
             return;
 
+        // Some enemies swap materials/renderers for special states (burrowing, shields, ...).
+        // Re-evaluate the strategy when that happens instead of highlighting a stale material.
+        if (MaterialsChanged())
+            Rebuild();
+
         var highlight = new Color(color.r * intensity, color.g * intensity, color.b * intensity, 1f);
 
         foreach (var entry in _entries)
@@ -208,6 +215,17 @@ internal sealed class HighlightTarget
                 }
             }
         }
+    }
+
+    private bool MaterialsChanged()
+    {
+        foreach (var entry in _entries)
+        {
+            if (entry.Source == null || entry.Source.sharedMaterial != entry.SourceMaterial)
+                return true;
+        }
+
+        return false;
     }
 
     public void Clear()

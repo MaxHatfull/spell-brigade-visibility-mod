@@ -92,5 +92,6 @@ Two IL2CPP quirks worth knowing: `BasePlugin` lives in `BepInEx.Unity.IL2CPP`, a
 ## Status
 
 - BepInEx installed; plugin loads, config file is generated, and the injected controller's update loop runs (verified via logs).
-- Highlight discovery/emission/overlay logic implemented.
-- **Next:** visual verification inside an actual run (needs gameplay), then tuning (intensity defaults, which renderers to include) and optionally packaging for Thunderstore.
+- Highlight discovery/emission/overlay logic implemented and **verified working in a solo run** (red enemies, green wizards).
+- Highlights are re-applied in `RenderPipelineManager.beginCameraRendering` (after all game scripts have run for the frame) so game scripts that rewrite `MaterialPropertyBlock`s later in the frame can't make the highlight flicker; `LateUpdate` remains as a fallback. Material/renderer swaps on a character trigger a strategy rebuild.
+- **Next:** polish as needed (colors/intensity defaults, outline/rim variants), optionally package for Thunderstore.

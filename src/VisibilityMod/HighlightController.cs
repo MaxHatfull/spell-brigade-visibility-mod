@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 namespace VisibilityMod;
 
@@ -18,6 +19,9 @@ public class HighlightController : MonoBehaviour
     private int _loggedErrors;
     private bool _loggedFirstUpdate;
     private int _lastTrackedCount = -1;
+    private int _lastApplyFrame = -1;
+    private int _lastCameraCallbackFrame = -1;
+    private bool _srpCallbackLogged;
 
     public HighlightController(IntPtr pointer) : base(pointer)
     {
@@ -26,11 +30,13 @@ public class HighlightController : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        RenderPipelineManager.beginCameraRendering += (Action<ScriptableRenderContext, Camera>)OnBeginCameraRendering;
         Plugin.Log.LogInfo("Highlight controller initialised.");
     }
 
     private void OnDestroy()
     {
+        RenderPipelineManager.beginCameraRendering -= (Action<ScriptableRenderContext, Camera>)OnBeginCameraRendering;
         ClearTargets();
         if (Instance == this)
             Instance = null;
@@ -69,8 +75,29 @@ public class HighlightController : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!Plugin.Config.Enabled.Value)
+        // Fallback for when the SRP callback is not firing; otherwise the highlight is
+        // (re)applied in OnBeginCameraRendering, after all game scripts had their turn.
+        if (_lastCameraCallbackFrame < Time.frameCount - 1)
+            ApplyHighlights();
+    }
+
+    private void OnBeginCameraRendering(ScriptableRenderContext context, Camera camera)
+    {
+        _lastCameraCallbackFrame = Time.frameCount;
+        if (!_srpCallbackLogged)
+        {
+            _srpCallbackLogged = true;
+            Plugin.Log.LogInfo("Applying highlights just before camera rendering (SRP callback active).");
+        }
+
+        ApplyHighlights();
+    }
+
+    private void ApplyHighlights()
+    {
+        if (_lastApplyFrame == Time.frameCount || !Plugin.Config.Enabled.Value)
             return;
+        _lastApplyFrame = Time.frameCount;
 
         try
         {
