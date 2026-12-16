@@ -4,6 +4,8 @@ using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
+using VisibilityMod.Highlights;
+using VisibilityMod.PingLines;
 
 namespace VisibilityMod;
 

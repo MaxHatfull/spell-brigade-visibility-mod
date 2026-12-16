@@ -1,6 +1,6 @@
-using HarmonyLib;
+﻿using HarmonyLib;
 
-namespace VisibilityMod;
+namespace VisibilityMod.PingLines;
 
 /// <summary>
 /// Notifies the ping line controller whenever a ping is performed. Both pings on

@@ -116,16 +116,18 @@ Note: the game's own hit-flash briefly overrides the highlight when something ta
 
 ```
 src/VisibilityMod/
-  VisibilityMod.csproj     # net6.0, references BepInEx core + interop assemblies from the game dir
-  PluginInfo.cs            # GUID / name / version
-  HighlightKind.cs         # Enemy / Ally / HealthPotion / Scroll / Magnet categories
-  Plugin.cs                # entry point: config, IL2CPP injection, controller GameObject
-  ModConfig.cs             # BepInEx config entries + color/key parsing
-  HighlightController.cs   # injected MonoBehaviour: hotkeys, discovery, per-frame apply
-  HighlightTarget.cs       # per-character renderer tracking, emission/overlay setup, cleanup
-  HighlightMaterials.cs    # additive material + emission property helpers
-  PingLineController.cs    # injected MonoBehaviour: ping line lifetime + LineRenderer management
-  PerformPingPatch.cs      # Harmony postfix on PingPerformer.PerformPing
+  VisibilityMod.csproj              # net6.0, references BepInEx core + interop assemblies from the game dir
+  PluginInfo.cs                     # GUID / name / version
+  Plugin.cs                         # entry point: config, IL2CPP injection, controller GameObjects
+  ModConfig.cs                      # BepInEx config entries + color/key parsing (shared)
+  Highlights/                       # namespace VisibilityMod.Highlights
+    HighlightKind.cs                # Enemy / Ally / HealthPotion / Scroll / Magnet categories
+    HighlightController.cs          # injected MonoBehaviour: hotkeys, discovery, per-frame apply
+    HighlightTarget.cs              # per-object renderer tracking, emission/overlay setup, cleanup
+    HighlightMaterials.cs           # additive material + emission property helpers
+  PingLines/                        # namespace VisibilityMod.PingLines
+    PingLineController.cs           # injected MonoBehaviour: ping line lifetime + LineRenderer management
+    PerformPingPatch.cs             # Harmony postfix on PingPerformer.PerformPing
 ```
 
 ## Environment / compatibility

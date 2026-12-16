@@ -1,6 +1,7 @@
 using BepInEx.Configuration;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using VisibilityMod.Highlights;
 
 namespace VisibilityMod;
 

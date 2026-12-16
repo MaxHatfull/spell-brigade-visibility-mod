@@ -1,4 +1,4 @@
-namespace VisibilityMod;
+﻿namespace VisibilityMod.Highlights;
 
 internal enum HighlightKind
 {

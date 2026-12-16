@@ -1,7 +1,7 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace VisibilityMod;
+namespace VisibilityMod.Highlights;
 
 /// <summary>
 /// Helpers for building additive highlight materials out of shaders that already

@@ -1,11 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
-namespace VisibilityMod;
+namespace VisibilityMod.Highlights;
 
 /// <summary>
 /// Injected MonoBehaviour that discovers characters and keeps their highlights up to date.

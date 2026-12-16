@@ -1,8 +1,8 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace VisibilityMod;
+namespace VisibilityMod.Highlights;
 
 /// <summary>
 /// Tracks one character (enemy or allied wizard) and applies an additive highlight

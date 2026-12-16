@@ -1,10 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 using UnityEngine.Rendering;
+using VisibilityMod.Highlights;
 
-namespace VisibilityMod;
+namespace VisibilityMod.PingLines;
 
 /// <summary>
 /// Draws a world-space line from the local wizard to every active ping.
