@@ -7,7 +7,6 @@ using Il2CppInterop.Runtime.Attributes;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Localization;
 using UnityEngine.Localization.Components;
 using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.Tables;
@@ -461,7 +460,7 @@ public class CardSpeechController : MonoBehaviour
     {
         Plugin.Log.LogInfo("--- Card speech diagnostics ---");
         Plugin.Log.LogInfo($"Speech enabled: {Plugin.Config.SpeechEnabled.Value}");
-        Plugin.Log.LogInfo($"Current card: {(_currentCard != null ? _currentCard.GetType().Name : "<none>")}");
+        Plugin.Log.LogInfo($"Current card: {(_currentCard != null ? DescribeCardType(_currentCard) : "<none>")}");
         Plugin.Log.LogInfo($"Last announcement: {_lastAnnouncement ?? "<none>"}");
         _speech.DumpInstalledVoices();
         if (HasUsableCurrentCard())

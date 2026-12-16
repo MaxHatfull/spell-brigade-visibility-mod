@@ -211,9 +211,9 @@ Two IL2CPP quirks worth knowing: `BasePlugin` lives in `BepInEx.Unity.IL2CPP`, a
 - BepInEx installed; plugin loads, config file is generated, and the injected controller's update loop runs (verified via logs).
 - Highlight discovery/emission/overlay logic implemented and **verified working in a solo run** (red enemies, green wizards).
 - Highlights are re-applied in `RenderPipelineManager.beginCameraRendering` (after all game scripts have run for the frame) so game scripts that rewrite `MaterialPropertyBlock`s later in the frame can't make the highlight flicker; `LateUpdate` remains as a fallback. Material/renderer swaps on a character trigger a strategy rebuild.
-- Level-up card speech was verified working in the live card UI in v0.2.1. v0.4.0 adds localized spell names (`SpellName_{SpellType}`), authoritative spell levels from `GetLevel(SpellType)`, and a true SSML prosody rate multiplier. Offline SAPI checks show the default `4x` setting speaks roughly 2.7× faster than the neutral rate and reaches the Microsoft desktop voice's maximum speed.
+- Level-up card speech is **verified working in the live card UI**, including v0.4.0's localized spell names (`SpellName_{SpellType}`), authoritative spell levels from `GetLevel(SpellType)`, and true SSML prosody rate multiplier. Offline SAPI checks show the default `4x` setting speaks roughly 2.7× faster than the neutral rate and reaches the Microsoft desktop voice's maximum speed.
 - ConfigurationManager IL2CPP is installed but disabled locally because this game build strips IMGUI methods it needs, causing `Method unstripping failed` error spam. Edit the `.cfg` file directly instead.
-- **Next:** user verification of v0.4.0 in game (spell names, spell levels, faster speech), then optionally package for Thunderstore.
+- **Next:** optionally package for Thunderstore; no speech refactor is currently needed.
 
 ## Disclaimer
 
