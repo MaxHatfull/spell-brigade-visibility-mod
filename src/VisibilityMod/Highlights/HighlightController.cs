@@ -1,20 +1,30 @@
 ﻿using System;
-using System.Collections.Generic;
 using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using VisibilityMod.Highlights.Sources;
 
 namespace VisibilityMod.Highlights;
 
 /// <summary>
-/// Injected MonoBehaviour that discovers characters and keeps their highlights up to date.
+/// Owns the highlight lifecycle: hotkeys, the once-per-frame apply (right before camera
+/// rendering) and the periodic rescan. The actual discovery of each kind of object lives
+/// in the <see cref="HighlightSource"/> implementations, one per category.
 /// </summary>
 public class HighlightController : MonoBehaviour
 {
     public static HighlightController Instance { get; private set; }
 
-    private readonly List<HighlightTarget> _targets = new();
+    private readonly HighlightSource[] _sources =
+    {
+        new EnemyHighlightSource(),
+        new AllyHighlightSource(),
+        new HealthPotionHighlightSource(),
+        new ScrollHighlightSource(),
+        new MagnetHighlightSource(),
+    };
+
     private float _nextScan;
     private int _loggedErrors;
     private bool _loggedFirstUpdate;
@@ -56,8 +66,7 @@ public class HighlightController : MonoBehaviour
 
             if (!Plugin.Config.Enabled.Value)
             {
-                if (_targets.Count > 0)
-                    ClearTargets();
+                ClearTargets();
                 return;
             }
 
@@ -107,52 +116,12 @@ public class HighlightController : MonoBehaviour
             float rainbowHue = Mathf.Repeat(
                 Time.unscaledTime / Mathf.Max(0.05f, config.RainbowCycleDuration.Value), 1f);
 
-            foreach (var target in _targets)
-            {
-                GetHighlight(target.Kind, rainbowHue, out var color, out float intensity);
-                target.Apply(color, intensity);
-            }
+            foreach (var source in _sources)
+                source.Apply(config, rainbowHue);
         }
         catch (Exception e)
         {
             LogThrottled(e);
-        }
-    }
-
-    private static void GetHighlight(HighlightKind kind, float rainbowHue, out Color color, out float intensity)
-    {
-        var config = Plugin.Config;
-        switch (kind)
-        {
-            case HighlightKind.HealthPotion:
-                color = config.GetHealthPotionColor();
-                intensity = config.HealthPotionIntensity.Value;
-                break;
-            case HighlightKind.Scroll:
-                color = config.GetScrollColor();
-                intensity = config.ScrollIntensity.Value;
-                break;
-            case HighlightKind.Magnet:
-                color = config.GetMagnetColor();
-                intensity = config.MagnetIntensity.Value;
-                break;
-            case HighlightKind.Ally:
-                color = config.GetAllyColor();
-                intensity = config.Intensity.Value;
-                break;
-            default:
-                color = config.GetEnemyColor();
-                intensity = config.Intensity.Value;
-                break;
-        }
-
-        intensity = Mathf.Max(0f, intensity);
-
-        if (config.IsRainbowEnabled(kind))
-        {
-            // Rotate the hue but keep the configured saturation/brightness.
-            Color.RGBToHSV(color, out _, out float saturation, out float value);
-            color = Color.HSVToRGB(rainbowHue, saturation, value);
         }
     }
 
@@ -176,206 +145,51 @@ public class HighlightController : MonoBehaviour
 
     private void Rescan()
     {
-        PruneDeadTargets();
         var config = Plugin.Config;
+        foreach (var source in _sources)
+            source.Rescan(config);
 
-        if (config.HighlightEnemies.Value)
-        {
-            var enemies = Enemy.AllEnemies;
-            if (enemies != null)
-            {
-                foreach (var enemy in enemies)
-                {
-                    if (enemy == null)
-                        continue;
-
-                    var root = enemy.visualsRoot != null ? enemy.visualsRoot : enemy.transform;
-                    AddTarget(enemy, root, HighlightKind.Enemy);
-                }
-            }
-        }
-        else
-        {
-            RemoveTargets(HighlightKind.Enemy);
-        }
-
-        if (config.HighlightAllies.Value)
-        {
-            foreach (var player in UnityEngine.Object.FindObjectsOfType<PlayerMotor>())
-            {
-                if (player == null)
-                    continue;
-                if (!config.HighlightLocalPlayer.Value && player.IsOwner)
-                    continue;
-
-                AddTarget(player, player.transform, HighlightKind.Ally);
-            }
-        }
-        else
-        {
-            RemoveTargets(HighlightKind.Ally);
-        }
-
-        if (config.HighlightHealthPotions.Value)
-        {
-            foreach (var potion in UnityEngine.Object.FindObjectsOfType<HealthPickup>())
-            {
-                if (potion == null)
-                    continue;
-
-                // Only the bottle itself, not the ground circle/respawn cylinder effects.
-                var root = potion.transform.Find("Visual");
-                AddTarget(potion, root != null ? root : potion.transform, HighlightKind.HealthPotion);
-            }
-        }
-        else
-        {
-            RemoveTargets(HighlightKind.HealthPotion);
-        }
-
-        if (config.HighlightScrolls.Value)
-        {
-            foreach (var chest in UnityEngine.Object.FindObjectsOfType<ArtifactChestWithPickup>())
-            {
-                if (chest == null)
-                    continue;
-                // Chests that are also enemies (cursed/mimic chests) keep their enemy highlight.
-                if (chest.GetComponentInParent<Enemy>() != null)
-                    continue;
-
-                AddTarget(chest, chest.transform, HighlightKind.Scroll);
-            }
-
-            foreach (var scroll in UnityEngine.Object.FindObjectsOfType<ArtifactPickUp>())
-            {
-                if (scroll == null)
-                    continue;
-                if (scroll.GetComponentInParent<ArtifactChestWithPickup>() != null)
-                    continue; // already covered through its chest
-                if (scroll.GetComponentInParent<Enemy>() != null)
-                    continue;
-
-                AddTarget(scroll, scroll.transform, HighlightKind.Scroll);
-            }
-        }
-        else
-        {
-            RemoveTargets(HighlightKind.Scroll);
-        }
-
-        if (config.HighlightMagnets.Value)
-        {
-            foreach (var magnet in UnityEngine.Object.FindObjectsOfType<MagnetPickup>())
-            {
-                if (magnet == null)
-                    continue;
-
-                // Only the magnet model itself (core + rim), not any ground effects.
-                var root = magnet.transform.Find("Magnet_ROOT");
-                AddTarget(magnet, root != null ? root : magnet.transform, HighlightKind.Magnet);
-            }
-        }
-        else
-        {
-            RemoveTargets(HighlightKind.Magnet);
-        }
-
-        if (_targets.Count != _lastTrackedCount)
-        {
-            _lastTrackedCount = _targets.Count;
-            int enemies = 0, allies = 0, potions = 0, scrolls = 0, magnets = 0;
-            foreach (var target in _targets)
-            {
-                switch (target.Kind)
-                {
-                    case HighlightKind.Enemy: enemies++; break;
-                    case HighlightKind.Ally: allies++; break;
-                    case HighlightKind.HealthPotion: potions++; break;
-                    case HighlightKind.Scroll: scrolls++; break;
-                    case HighlightKind.Magnet: magnets++; break;
-                }
-            }
-
-            Plugin.Log.LogInfo($"Tracking {_targets.Count} objects ({enemies} enemies, {allies} allies, {potions} health potions, {scrolls} scrolls, {magnets} magnets).");
-        }
+        LogTrackingCounts();
     }
 
-    private void AddTarget(Component source, Transform visualRoot, HighlightKind kind)
+    private void LogTrackingCounts()
     {
-        if (source == null || visualRoot == null)
+        int total = 0;
+        foreach (var source in _sources)
+            total += source.Count;
+
+        if (total == _lastTrackedCount)
             return;
+        _lastTrackedCount = total;
 
-        foreach (var target in _targets)
+        var parts = new System.Text.StringBuilder();
+        foreach (var source in _sources)
         {
-            if (target.Source == source && target.Kind == kind)
-            {
-                // Visuals can be instantiated after the character itself; keep retrying
-                // until we actually found renderers to highlight.
-                if (target.RendererCount == 0)
-                {
-                    target.Rebuild();
-                    if (target.RendererCount > 0)
-                        Plugin.Log.LogInfo(target.Describe());
-                }
-                return;
-            }
+            if (parts.Length > 0)
+                parts.Append(", ");
+            parts.Append(source.Count).Append(' ').Append(source.DisplayName);
         }
 
-        var created = new HighlightTarget(source, visualRoot, kind);
-        _targets.Add(created);
-        if (created.RendererCount > 0)
-            Plugin.Log.LogInfo(created.Describe());
-        else
-            Plugin.Log.LogWarning($"No highlightable renderers yet for '{source.name}' under '{visualRoot.name}'.");
-    }
-
-    private void PruneDeadTargets()
-    {
-        for (int i = _targets.Count - 1; i >= 0; i--)
-        {
-            if (_targets[i].IsAlive)
-                continue;
-
-            _targets[i].Clear();
-            _targets.RemoveAt(i);
-        }
-    }
-
-    private void RemoveTargets(HighlightKind kind)
-    {
-        for (int i = _targets.Count - 1; i >= 0; i--)
-        {
-            if (_targets[i].Kind != kind)
-                continue;
-
-            _targets[i].Clear();
-            _targets.RemoveAt(i);
-        }
+        Plugin.Log.LogInfo($"Tracking {total} objects ({parts}).");
     }
 
     private void ClearTargets()
     {
-        foreach (var target in _targets)
-            target.Clear();
-        _targets.Clear();
+        foreach (var source in _sources)
+            source.ClearTargets();
+        _lastTrackedCount = -1;
     }
 
     private void DumpDiagnostics()
     {
-        Plugin.Log.LogInfo($"--- Visibility Mod diagnostics ---");
-        Plugin.Log.LogInfo($"Enabled: {Plugin.Config.Enabled.Value}, tracked characters: {_targets.Count}");
+        Plugin.Log.LogInfo("--- Visibility Mod diagnostics ---");
+        Plugin.Log.LogInfo($"Enabled: {Plugin.Config.Enabled.Value}");
         Plugin.Log.LogInfo($"Additive overlay shader: {(HighlightMaterials.AdditiveShader != null ? HighlightMaterials.AdditiveShader.name : "<none>")}");
 
-        int shown = 0;
-        foreach (var target in _targets)
+        foreach (var source in _sources)
         {
-            if (shown++ >= 8)
-            {
-                Plugin.Log.LogInfo($"... and {_targets.Count - shown + 1} more");
-                break;
-            }
-
-            Plugin.Log.LogInfo(target.IsAlive ? target.Describe() : "<dead target>");
+            Plugin.Log.LogInfo($"{source.DisplayName}: {source.Count} tracked");
+            source.DumpDiagnostics();
         }
     }
 

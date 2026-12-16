@@ -122,9 +122,13 @@ src/VisibilityMod/
   ModConfig.cs                      # BepInEx config entries + color/key parsing (shared)
   Highlights/                       # namespace VisibilityMod.Highlights
     HighlightKind.cs                # Enemy / Ally / HealthPotion / Scroll / Magnet categories
-    HighlightController.cs          # injected MonoBehaviour: hotkeys, discovery, per-frame apply
+    HighlightController.cs          # injected MonoBehaviour: hotkeys, rescan loop, per-frame apply
+    HighlightSource.cs              # base class: target tracking, rescan/apply plumbing, rainbow rotation
     HighlightTarget.cs              # per-object renderer tracking, emission/overlay setup, cleanup
     HighlightMaterials.cs           # additive material + emission property helpers
+    Sources/                        # one discovery source per category
+      CharacterHighlightSources.cs  # enemies (Enemy.AllEnemies), allies (PlayerMotor)
+      PickupHighlightSources.cs     # health potions, scrolls/chests, magnets
   PingLines/                        # namespace VisibilityMod.PingLines
     PingLineController.cs           # injected MonoBehaviour: ping line lifetime + LineRenderer management
     PerformPingPatch.cs             # Harmony postfix on PingPerformer.PerformPing
