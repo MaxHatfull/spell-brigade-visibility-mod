@@ -1,6 +1,6 @@
 # Spell Brigade Visibility Mod
 
-A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies**, an additive **green highlight to allies** (wizards), a **rainbow-cycling highlight to pickups** (health potions, scrolls / artifact chests and magnets), and a **line from your wizard to active pings**, without modifying any game files. Pickup colors can also be fixed (magenta potions, cyan scrolls, orange magnets) if you turn the rainbow effect off.
+A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies**, an additive **green highlight to allies** (wizards), a **rainbow-cycling highlight to pickups** (health potions, scrolls / artifact chests and magnets), a **line from your wizard to active pings**, and **Windows text-to-speech for focused level-up cards**, without modifying any game files. Pickup colors can also be fixed (magenta potions, cyan scrolls, orange magnets) if you turn the rainbow effect off.
 
 ![The mod in action: enemies glow red, your wizard glows green](docs/screenshot.png)
 
@@ -8,7 +8,7 @@ A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to
 
 You need **The Spell Brigade on Steam (Windows)** and about five minutes. No programming tools required.
 
-There are two parts: **BepInEx** (the mod loader — you only ever install this once, and other mods use it too) and **VisibilityMod.dll** (this mod).
+There are two parts: **BepInEx** (the mod loader — you only ever install this once, and other mods use it too) and the mod files (**`VisibilityMod.dll` plus its `System.Speech.dll` speech dependency**).
 
 ### Option A — with a mod manager (r2modman)
 
@@ -16,7 +16,7 @@ There are two parts: **BepInEx** (the mod loader — you only ever install this 
 2. Open it, pick **The Spell Brigade**, and select your profile.
 3. Install **BepInExPack IL2CPP** (by BepInEx) from the mod list.
 4. Go to **Settings → Browse profile folder**.
-5. Copy `VisibilityMod.dll` into `BepInEx\plugins\VisibilityMod\` there (create the `VisibilityMod` folder yourself).
+5. Copy `VisibilityMod.dll` **and `System.Speech.dll`** into `BepInEx\plugins\VisibilityMod\` there (create the `VisibilityMod` folder yourself).
 6. Launch with **Start modded**.
 
 ### Option B — manual install (no mod manager)
@@ -25,28 +25,44 @@ There are two parts: **BepInEx** (the mod loader — you only ever install this 
 2. Download [BepInExPack IL2CPP](https://thunderstore.io/c/the-spell-brigade/p/BepInEx/BepInExPack_IL2CPP/) (the **Download** button) and open the zip.
 3. Inside the zip, open the `BepInExPack` folder and copy **everything in it** (the `BepInEx` and `dotnet` folders, `winhttp.dll`, `doorstop_config.ini`, ...) into the game folder, next to `TheSpellBrigade.exe`.
 4. Start the game once, then close it. The first launch can take a minute while BepInEx sets itself up.
-5. Copy `VisibilityMod.dll` into `BepInEx\plugins\VisibilityMod\` in the game folder (create the `VisibilityMod` folder yourself).
+5. Copy `VisibilityMod.dll` **and `System.Speech.dll`** into `BepInEx\plugins\VisibilityMod\` in the game folder (create the `VisibilityMod` folder yourself).
 6. Launch the game as usual — the Steam **Play** button is fine.
 
 ### How to tell it's working
 
 - A small console window titled **BepInEx ... TheSpellBrigade** opens alongside the game. That's the mod loader: minimize it, don't close it.
 - In a run: enemies glow **red**, wizards **green**, pickups (health potions, scrolls/chests, magnets) **cycle through the rainbow**, and pinging draws a **line** from your wizard to the ping.
-- **F9** toggles everything on/off.
+- When level-up cards appear, hovering or navigating to a card reads its title and description through the default Windows audio output. Moving to another card interrupts the previous announcement; losing card focus stops it.
+- **F9** toggles visual effects on/off.
+- **F10** toggles card speech independently, and **F7** repeats the focused card.
+- **F8** writes highlight and card-speech diagnostics to `BepInEx\LogOutput.log`, including installed speech voices and the text found on the current card.
 
 ### Changing colors or brightness
 
 Open `BepInEx\config\maxhatfull.spellbrigade.visibilitymod.cfg` in Notepad (it's created the first time you run the game with the mod). Colors are HTML hex codes like `#FF00FF`; `Intensity` values are brightness (higher = brighter). Save the file and restart the game.
 
+### Changing the speech voice
+
+Card speech uses the built-in Windows **SAPI** speech voices; Microsoft Narrator does not need to be running. Leave `Speech.Voice` empty to use the Windows default, or set it to an installed voice name such as `Microsoft Hazel Desktop` or `Microsoft Zira Desktop`. Press **F8** in game to log the exact names available on your PC. Some Narrator-only/natural voices are not exposed through SAPI.
+
+`Speech.Rate` is a speaking-rate multiplier from `0.5` to `4`, defaulting to `4x`. It is applied through SSML prosody with SAPI's older logarithmic `Rate` property reset to neutral. The selected voice may clip the maximum rate—Microsoft's desktop voices commonly top out around 3x even when 4x is requested. `Speech.Volume` ranges from `0` to `100`. Set `Speech.AnnounceCardPosition` to `false` if you only want the card contents without a trailing “1 of 3.” Save the config and restart the game after changing the voice.
+
+### Changing settings live with ConfigurationManager
+
+With the IL2CPP version of [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager/releases/latest) installed and working, press **F1** in game and find **Visibility Mod**. Speech rate and volume have sliders and take effect on the next announcement; voice selection still requires a restart.
+
+**Compatibility note:** the current game build strips IMGUI methods needed by ConfigurationManager, causing `Method unstripping failed` errors when its window opens. This is a [known upstream IL2CPP limitation](https://github.com/BepInEx/BepInEx.ConfigurationManager/issues/79), not a Visibility Mod setting issue. Disable ConfigurationManager if this happens and edit the `.cfg` file directly.
+
 ### Turning it off / uninstalling
 
-- Just this mod: delete `VisibilityMod.dll` from `BepInEx\plugins\VisibilityMod\`.
+- Just card speech: press **F10**, or set `Speech.Enabled` to `false` in the config.
+- The whole mod: delete `VisibilityMod.dll` and `System.Speech.dll` from `BepInEx\plugins\VisibilityMod\`.
 - All mods at once: rename `winhttp.dll` in the game folder to `winhttp.dll.disabled` (rename it back to re-enable).
 
 ### Good to know
 
 - Windows only, built for the current Steam version of the game. If the game updates and something stops working, ask whoever shared the mod with you for a new build.
-- It's purely visual and only affects your own screen — your friends don't need it installed for you to use it. As with any mod, use it in multiplayer at your own risk.
+- It's purely local and only affects your own screen and audio — your friends don't need it installed for you to use it. Card speech observes UI focus and never selects or modifies an upgrade. As with any mod, use it in multiplayer at your own risk.
 
 ## Build it yourself (development)
 
@@ -58,8 +74,10 @@ Prerequisites: a .NET SDK, and BepInEx installed in your game folder with the ga
    ```
 2. Launch The Spell Brigade (through Steam or `TheSpellBrigade.exe`) and start a run.
 3. In game:
-   - **F9** — toggle highlights on/off.
-   - **F8** — dump diagnostics to `BepInEx\LogOutput.log` (tracked character count, per-character renderer/shader strategy).
+   - **F9** — toggle visual effects on/off.
+   - **F10** — toggle level-up card speech on/off.
+   - **F7** — repeat the currently focused card.
+   - **F8** — dump diagnostics to `BepInEx\LogOutput.log` (highlight tracking, installed speech voices, and current card labels).
 
 ### Configuration
 
@@ -88,7 +106,13 @@ Prerequisites: a .NET SDK, and BepInEx installed in your game folder with the ga
 | `Colors.HealthPotion` | `#FF00FF` | Health potion highlight color (HTML color). |
 | `Colors.Scroll` | `#00FFFF` | Scroll / artifact chest highlight color (HTML color). |
 | `Colors.Magnet` | `#FF9500` | Magnet highlight color (HTML color). |
-| `Input.ToggleKey` / `Input.DumpKey` | `F9` / `F8` | InputSystem key names. |
+| `Input.ToggleKey` / `Input.DumpKey` | `F9` / `F8` | Visual-effects toggle and diagnostics keys (InputSystem key names). |
+| `Input.SpeechToggleKey` / `Input.SpeechRepeatKey` | `F10` / `F7` | Card-speech toggle and repeat keys. |
+| `Speech.Enabled` | `true` | Read focused level-up cards using Windows text-to-speech. |
+| `Speech.Voice` | empty | SAPI voice name; empty uses the Windows default. F8 logs available names. |
+| `Speech.Rate` | `4` | Speaking-rate multiplier from `0.5x` to `4x` (the voice may cap the maximum). |
+| `Speech.Volume` | `100` | Speech volume, from `0` to `100`. |
+| `Speech.AnnounceCardPosition` | `true` | Announce the focused card's position after its contents (for example, `2 of 3`). |
 | `PingLines.Enabled` | `true` | Draw a line from your wizard to active pings. |
 | `PingLines.Color` | `#FFD700` | Ping line color (HTML color). |
 | `PingLines.Intensity` | `1.5` | Ping line brightness multiplier. |
@@ -112,6 +136,8 @@ Note: the game's own hit-flash briefly overrides the highlight when something ta
 
 **Ping lines:** a Harmony postfix on `PingPerformer.PerformPing` reports every ping (object pings and ground/location pings, on all clients) together with the game's own ping visibility duration. While a ping is active, a world-space `LineRenderer` (additive, camera-facing, width/color configurable) is drawn from the local wizard's chest to the ping's `pingableTransform` (or the ping object's position), updated every frame so it follows moving targets and your own movement. Re-pinging the same object extends the line instead of duplicating it; lines disappear when the ping expires, is deactivated, or its target is destroyed.
 
+**Level-up card speech:** Harmony postfixes observe `StoreCard.StartHighlight`—the same focus state that enlarges a card for mouse, keyboard, or controller navigation—and `StopHighlight` cancels speech when focus is lost. Native IL2CPP casts identify the concrete card type so only its actual labels are read, excluding stat tooltips. Improvement announcements follow this order where applicable: spell/talent name, talent or improvement title, spell level, rarity, description, then `x of y` (with no `Upgrade` prefix). Spell names are looked up through the game's localization database using `SpellName_{SpellType}` (for example, `SpellName_Slash` → “Talon Slash”), so spell improvement, infusion and variant cards include the spell name; spell levels come directly from the card's `IProvideSpellInformation.GetLevel(SpellType)`, the same authoritative provider used by card setup. Other card types can announce their card name first. Duplicate text is removed, so a card whose own title already equals the spell name doesn't repeat it. The mod reads localized TextMeshPro `text` properties, strips rich-text formatting, then speaks asynchronously through Windows SAPI (`System.Speech`) using an SSML prosody rate multiplier. Focusing another card interrupts the previous announcement. No OCR, screen capture, game input injection, upgrade modification, or network traffic is involved.
+
 ### Project layout
 
 ```
@@ -132,6 +158,10 @@ src/VisibilityMod/
   PingLines/                        # namespace VisibilityMod.PingLines
     PingLineController.cs           # injected MonoBehaviour: ping line lifetime + LineRenderer management
     PerformPingPatch.cs             # Harmony postfix on PingPerformer.PerformPing
+  Speech/                           # namespace VisibilityMod.Speech
+    CardSpeechController.cs         # focus state, hotkeys, card text extraction and announcements
+    StoreCardSpeechPatch.cs         # Harmony postfixes for card focus/highlight callbacks
+    WindowsSpeechService.cs         # lazy Windows SAPI initialisation, SSML prosody and asynchronous speech
 ```
 
 ## Environment / compatibility
@@ -172,7 +202,7 @@ The game folder is supplied by you — the repo has **no machine-specific paths*
 
 or pass it per build: `dotnet build src\VisibilityMod\VisibilityMod.csproj -p:GameDir="C:\path\to\The Spell Brigade"`.
 
-The build copies `VisibilityMod.dll` + `.pdb` to `<GameDir>\BepInEx\plugins\VisibilityMod\`. **Close the game before building** — a running game locks the plugin DLL and the deploy step will fail.
+The build copies `VisibilityMod.dll`, its `.pdb`, and the Windows runtime `System.Speech.dll` to `<GameDir>\BepInEx\plugins\VisibilityMod\`. **Close the game before building** — a running game locks the plugin DLL and the deploy step will fail.
 
 Two IL2CPP quirks worth knowing: `BasePlugin` lives in `BepInEx.Unity.IL2CPP`, and `<Nullable>` must stay `disable`d because of the `Il2Cppmscorlib` reference.
 
@@ -181,7 +211,9 @@ Two IL2CPP quirks worth knowing: `BasePlugin` lives in `BepInEx.Unity.IL2CPP`, a
 - BepInEx installed; plugin loads, config file is generated, and the injected controller's update loop runs (verified via logs).
 - Highlight discovery/emission/overlay logic implemented and **verified working in a solo run** (red enemies, green wizards).
 - Highlights are re-applied in `RenderPipelineManager.beginCameraRendering` (after all game scripts have run for the frame) so game scripts that rewrite `MaterialPropertyBlock`s later in the frame can't make the highlight flicker; `LateUpdate` remains as a fallback. Material/renderer swaps on a character trigger a strategy rebuild.
-- **Next:** polish as needed (colors/intensity defaults, outline/rim variants), optionally package for Thunderstore.
+- Level-up card speech was verified working in the live card UI in v0.2.1. v0.4.0 adds localized spell names (`SpellName_{SpellType}`), authoritative spell levels from `GetLevel(SpellType)`, and a true SSML prosody rate multiplier. Offline SAPI checks show the default `4x` setting speaks roughly 2.7× faster than the neutral rate and reaches the Microsoft desktop voice's maximum speed.
+- ConfigurationManager IL2CPP is installed but disabled locally because this game build strips IMGUI methods it needs, causing `Method unstripping failed` error spam. Edit the `.cfg` file directly instead.
+- **Next:** user verification of v0.4.0 in game (spell names, spell levels, faster speech), then optionally package for Thunderstore.
 
 ## Disclaimer
 

@@ -32,8 +32,15 @@ internal sealed class ModConfig
     public ConfigEntry<float> PingLineIntensity;
     public ConfigEntry<float> PingLineWidth;
     public ConfigEntry<bool> PingLineSeeThrough;
+    public ConfigEntry<bool> SpeechEnabled;
+    public ConfigEntry<string> SpeechVoice;
+    public ConfigEntry<float> SpeechRate;
+    public ConfigEntry<int> SpeechVolume;
+    public ConfigEntry<bool> SpeechAnnounceCardPosition;
     public ConfigEntry<string> ToggleKey;
     public ConfigEntry<string> DumpKey;
+    public ConfigEntry<string> SpeechToggleKey;
+    public ConfigEntry<string> SpeechRepeatKey;
     public ConfigEntry<float> RescanInterval;
 
     public ModConfig(ConfigFile config)
@@ -118,11 +125,34 @@ internal sealed class ModConfig
         PingLineSeeThrough = config.Bind("PingLines", "SeeThroughWalls", true,
             "Draw ping lines on top of world geometry when the shader supports it.");
 
+        SpeechEnabled = config.Bind("Speech", "Enabled", true,
+            "Read focused level-up cards using an installed Windows speech voice.");
+
+        SpeechVoice = config.Bind("Speech", "Voice", "",
+            "Windows SAPI voice name. Leave empty for the system default. F8 logs installed voice names.");
+
+        SpeechRate = config.Bind("Speech", "Rate", 4f,
+            new ConfigDescription("Speaking rate multiplier from 0.5x to 4x. The selected voice may cap the maximum rate.",
+                new AcceptableValueRange<float>(0.5f, 4f)));
+
+        SpeechVolume = config.Bind("Speech", "Volume", 100,
+            new ConfigDescription("Speech volume from 0 to 100.",
+                new AcceptableValueRange<int>(0, 100)));
+
+        SpeechAnnounceCardPosition = config.Bind("Speech", "AnnounceCardPosition", true,
+            "Append the focused card's position to announcements, for example '2 of 3'.");
+
         ToggleKey = config.Bind("Input", "ToggleKey", "F9",
             "Key (Unity InputSystem Key name, e.g. F9) that toggles the highlights.");
 
         DumpKey = config.Bind("Input", "DumpKey", "F8",
-            "Key that writes highlight diagnostics (counts, shaders, strategies) to the BepInEx log.");
+            "Key that writes highlight and card speech diagnostics to the BepInEx log.");
+
+        SpeechToggleKey = config.Bind("Input", "SpeechToggleKey", "F10",
+            "Key that toggles level-up card speech independently of visual effects.");
+
+        SpeechRepeatKey = config.Bind("Input", "SpeechRepeatKey", "F7",
+            "Key that repeats the currently focused level-up card.");
     }
 
     public Color GetEnemyColor() => ParseColor(EnemyColor.Value, new Color(1f, 0.16f, 0.16f, 1f));
@@ -151,6 +181,10 @@ internal sealed class ModConfig
     public Key GetToggleKey() => ParseKey(ToggleKey.Value, Key.F9);
 
     public Key GetDumpKey() => ParseKey(DumpKey.Value, Key.F8);
+
+    public Key GetSpeechToggleKey() => ParseKey(SpeechToggleKey.Value, Key.F10);
+
+    public Key GetSpeechRepeatKey() => ParseKey(SpeechRepeatKey.Value, Key.F7);
 
     private static Color ParseColor(string value, Color fallback)
     {

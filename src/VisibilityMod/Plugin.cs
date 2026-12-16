@@ -6,6 +6,7 @@ using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
 using VisibilityMod.Highlights;
 using VisibilityMod.PingLines;
+using VisibilityMod.Speech;
 
 namespace VisibilityMod;
 
@@ -34,6 +35,20 @@ public class Plugin : BasePlugin
 
         try
         {
+            ClassInjector.RegisterTypeInIl2Cpp<CardSpeechController>();
+            var speechHost = new GameObject("VisibilityMod.CardSpeechController");
+            Object.DontDestroyOnLoad(speechHost);
+            speechHost.AddComponent<CardSpeechController>();
+            Harmony.CreateAndPatchAll(typeof(StoreCardSpeechPatch));
+            Log.LogInfo("Card speech patches applied.");
+        }
+        catch (System.Exception e)
+        {
+            Log.LogError($"Failed to initialise card speech; the rest of the mod will still work: {e}");
+        }
+
+        try
+        {
             Harmony.CreateAndPatchAll(typeof(PerformPingPatch));
             Log.LogInfo("Ping patch applied.");
         }
@@ -43,6 +58,7 @@ public class Plugin : BasePlugin
         }
 
         Log.LogInfo($"{PluginInfo.PLUGIN_NAME} v{PluginInfo.PLUGIN_VERSION} loaded. " +
-                    $"{Config.ToggleKey.Value} toggles highlights, {Config.DumpKey.Value} dumps diagnostics.");
+                    $"{Config.ToggleKey.Value} toggles visual effects, {Config.SpeechToggleKey.Value} toggles card speech, " +
+                    $"{Config.SpeechRepeatKey.Value} repeats a card, {Config.DumpKey.Value} dumps diagnostics.");
     }
 }

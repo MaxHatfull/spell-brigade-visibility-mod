@@ -19,7 +19,15 @@
     <BepInExCoreDir>$(GameDir)\BepInEx\core</BepInExCoreDir>
     <InteropDir>$(GameDir)\BepInEx\interop</InteropDir>
     <PluginDeployDir>$(GameDir)\BepInEx\plugins\$(AssemblyName)</PluginDeployDir>
+
+    <!-- The package's lib DLL is the compile-time surface; this is the actual SAPI implementation. -->
+    <SpeechRuntimeDll>$(PkgSystem_Speech)\runtimes\win\lib\net6.0\System.Speech.dll</SpeechRuntimeDll>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Managed Windows SAPI wrapper; deployed beside the plugin. Version 8 supports net6.0. -->
+    <PackageReference Include="System.Speech" Version="8.0.0" GeneratePathProperty="true" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- BepInEx 6 runtime (not copied to output; provided by the loader) -->
@@ -53,6 +61,18 @@
       <HintPath>$(InteropDir)\Unity.InputSystem.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(InteropDir)\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.Localization">
+      <HintPath>$(InteropDir)\Unity.Localization.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(InteropDir)\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="Unity.Netcode.Runtime">
       <HintPath>$(InteropDir)\Unity.Netcode.Runtime.dll</HintPath>
       <Private>false</Private>
@@ -68,9 +88,15 @@
            Text="GameDir is not set. Set the SPELL_BRIGADE_DIR environment variable to your The Spell Brigade install folder (the one containing TheSpellBrigade.exe), or pass -p:GameDir=... to dotnet build." />
   </Target>
 
-  <Target Name="DeployPlugin" AfterTargets="Build" Condition="Exists('$(PluginDeployDir)') Or Exists('$(GameDir)\BepInEx\plugins')">
+  <Target Name="CopySpeechRuntime" AfterTargets="Build" Condition="Exists('$(SpeechRuntimeDll)')">
+    <Copy SourceFiles="$(SpeechRuntimeDll)" DestinationFolder="$(TargetDir)" />
+  </Target>
+
+  <Target Name="DeployPlugin" AfterTargets="Build" DependsOnTargets="CopySpeechRuntime"
+          Condition="Exists('$(PluginDeployDir)') Or Exists('$(GameDir)\BepInEx\plugins')">
     <ItemGroup>
       <PluginFiles Include="$(TargetDir)$(AssemblyName).dll;$(TargetDir)$(AssemblyName).pdb" />
+      <PluginFiles Include="$(TargetDir)System.Speech.dll" Condition="Exists('$(TargetDir)System.Speech.dll')" />
     </ItemGroup>
     <Copy SourceFiles="@(PluginFiles)" DestinationFolder="$(PluginDeployDir)" />
   </Target>
