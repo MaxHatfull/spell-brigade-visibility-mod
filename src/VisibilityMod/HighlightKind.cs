@@ -6,4 +6,5 @@ internal enum HighlightKind
     Ally,
     HealthPotion,
     Scroll,
+    Magnet,
 }

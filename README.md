@@ -1,6 +1,6 @@
 # Spell Brigade Visibility Mod
 
-A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies**, an additive **green highlight to allies** (wizards), a bright **magenta highlight to health potions**, a **cyan highlight to scrolls / artifact chests**, and a **line from your wizard to active pings**, without modifying any game files.
+A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies**, an additive **green highlight to allies** (wizards), a **rainbow-cycling highlight to pickups** (health potions, scrolls / artifact chests and magnets), and a **line from your wizard to active pings**, without modifying any game files. Pickup colors can also be fixed (magenta potions, cyan scrolls, orange magnets) if you turn the rainbow effect off.
 
 ![The mod in action: enemies glow red, your wizard glows green](docs/screenshot.png)
 
@@ -31,7 +31,7 @@ There are two parts: **BepInEx** (the mod loader — you only ever install this 
 ### How to tell it's working
 
 - A small console window titled **BepInEx ... TheSpellBrigade** opens alongside the game. That's the mod loader: minimize it, don't close it.
-- In a run: enemies glow **red**, wizards **green**, health potions **magenta**, scrolls/chests **cyan**, and pinging draws a **line** from your wizard to the ping.
+- In a run: enemies glow **red**, wizards **green**, pickups (health potions, scrolls/chests, magnets) **cycle through the rainbow**, and pinging draws a **line** from your wizard to the ping.
 - **F9** toggles everything on/off.
 
 ### Changing colors or brightness
@@ -76,11 +76,18 @@ Prerequisites: a .NET SDK, and BepInEx installed in your game folder with the ga
 | `General.HealthPotionIntensity` | `2` | Health potion brightness multiplier. |
 | `General.HighlightScrolls` | `true` | Cyan scroll / artifact chest highlights. |
 | `General.ScrollIntensity` | `1.75` | Scroll brightness multiplier. |
+| `General.HighlightMagnets` | `true` | Magnet pickup highlights. |
+| `General.MagnetIntensity` | `1.75` | Magnet brightness multiplier. |
+| `Rainbow.HealthPotions` | `true` | Rainbow hue-cycling for health potions. |
+| `Rainbow.Scrolls` | `true` | Rainbow hue-cycling for scrolls/chests. |
+| `Rainbow.Magnets` | `true` | Rainbow hue-cycling for magnets. |
+| `Rainbow.CycleDuration` | `1` | Seconds per full rainbow cycle (saturation/brightness come from the pickup's configured color). |
 | `General.RescanInterval` | `0.5` | Seconds between scans for spawned/despawned characters. |
 | `Colors.Enemy` | `#FF2828` | Enemy highlight color (HTML color). |
 | `Colors.Ally` | `#28FF50` | Ally highlight color (HTML color). |
 | `Colors.HealthPotion` | `#FF00FF` | Health potion highlight color (HTML color). |
 | `Colors.Scroll` | `#00FFFF` | Scroll / artifact chest highlight color (HTML color). |
+| `Colors.Magnet` | `#FF9500` | Magnet highlight color (HTML color). |
 | `Input.ToggleKey` / `Input.DumpKey` | `F9` / `F8` | InputSystem key names. |
 | `PingLines.Enabled` | `true` | Draw a line from your wizard to active pings. |
 | `PingLines.Color` | `#FFD700` | Ping line color (HTML color). |
@@ -97,9 +104,11 @@ The mod never replaces or patches game assets; it works per-renderer at runtime 
 
 Only `MeshRenderer` and `SkinnedMeshRenderer` are considered, so particles, trails, beams and other VFX are left alone. For enemies and allies the mod prefers the game's own `HitEffectVisualizer.flashableRenderers` list (exactly the body renderers the game flashes on hit), which keeps ability/attack meshes out of the highlight. As extra safety, `Effects`/`VFX` subtrees are excluded and **additive overlays are never created for transparent materials** — duplicating large translucent VFX (e.g. the toad boss's pull cone) additively would wash out the screen.
 
-**Discovery:** enemies come from the game's own `Enemy.AllEnemies` static list, using `Enemy.visualsRoot` when present; allies are found via `PlayerMotor` components (skipped for the local player if `HighlightLocalPlayer` is off); health potions via `HealthPickup` components, highlighting only their `Visual` subtree (the bottle + fluid) rather than the ground circle/respawn effects; scrolls via `ArtifactChestWithPickup` (chests) plus standalone `ArtifactPickUp` scroll models that aren't part of a chest. Chests that are also enemies (cursed/mimic chests) keep the red enemy highlight instead of cyan. New spawns are picked up by a rescan every `RescanInterval` seconds; dead characters, collected potions and scene changes are pruned automatically.
+**Discovery:** enemies come from the game's own `Enemy.AllEnemies` static list, using `Enemy.visualsRoot` when present; allies are found via `PlayerMotor` components (skipped for the local player if `HighlightLocalPlayer` is off); health potions via `HealthPickup` components, highlighting only their `Visual` subtree (the bottle + fluid) rather than the ground circle/respawn effects; scrolls via `ArtifactChestWithPickup` (chests) plus standalone `ArtifactPickUp` scroll models that aren't part of a chest; magnets via `MagnetPickup`, highlighting the `Magnet_ROOT` model (core + rim). Chests that are also enemies (cursed/mimic chests) keep the red enemy highlight instead of cyan. New spawns are picked up by a rescan every `RescanInterval` seconds; dead characters, collected potions and scene changes are pruned automatically.
 
 Note: the game's own hit-flash briefly overrides the highlight when something takes damage; the highlight returns on the next frame. That's the game's damage feedback, not the mod turning off.
+
+**Rainbow pickups:** health potions, scrolls and magnets cycle their highlight hue once per `Rainbow.CycleDuration` seconds (default 1s, Mario-star style). All rainbow pickups share one hue per frame, so they shift together. The configured pickup color still supplies saturation and brightness, and each kind can be switched back to a fixed color independently in the `Rainbow` section.
 
 **Ping lines:** a Harmony postfix on `PingPerformer.PerformPing` reports every ping (object pings and ground/location pings, on all clients) together with the game's own ping visibility duration. While a ping is active, a world-space `LineRenderer` (additive, camera-facing, width/color configurable) is drawn from the local wizard's chest to the ping's `pingableTransform` (or the ping object's position), updated every frame so it follows moving targets and your own movement. Re-pinging the same object extends the line instead of duplicating it; lines disappear when the ping expires, is deactivated, or its target is destroyed.
 
@@ -109,7 +118,7 @@ Note: the game's own hit-flash briefly overrides the highlight when something ta
 src/VisibilityMod/
   VisibilityMod.csproj     # net6.0, references BepInEx core + interop assemblies from the game dir
   PluginInfo.cs            # GUID / name / version
-  HighlightKind.cs         # Enemy / Ally / HealthPotion / Scroll categories
+  HighlightKind.cs         # Enemy / Ally / HealthPotion / Scroll / Magnet categories
   Plugin.cs                # entry point: config, IL2CPP injection, controller GameObject
   ModConfig.cs             # BepInEx config entries + color/key parsing
   HighlightController.cs   # injected MonoBehaviour: hotkeys, discovery, per-frame apply

@@ -101,9 +101,15 @@ public class HighlightController : MonoBehaviour
 
         try
         {
+            var config = Plugin.Config;
+
+            // One shared hue per frame, so all rainbow pickups shift together.
+            float rainbowHue = Mathf.Repeat(
+                Time.unscaledTime / Mathf.Max(0.05f, config.RainbowCycleDuration.Value), 1f);
+
             foreach (var target in _targets)
             {
-                GetHighlight(target.Kind, out var color, out float intensity);
+                GetHighlight(target.Kind, rainbowHue, out var color, out float intensity);
                 target.Apply(color, intensity);
             }
         }
@@ -113,7 +119,7 @@ public class HighlightController : MonoBehaviour
         }
     }
 
-    private static void GetHighlight(HighlightKind kind, out Color color, out float intensity)
+    private static void GetHighlight(HighlightKind kind, float rainbowHue, out Color color, out float intensity)
     {
         var config = Plugin.Config;
         switch (kind)
@@ -126,6 +132,10 @@ public class HighlightController : MonoBehaviour
                 color = config.GetScrollColor();
                 intensity = config.ScrollIntensity.Value;
                 break;
+            case HighlightKind.Magnet:
+                color = config.GetMagnetColor();
+                intensity = config.MagnetIntensity.Value;
+                break;
             case HighlightKind.Ally:
                 color = config.GetAllyColor();
                 intensity = config.Intensity.Value;
@@ -137,6 +147,13 @@ public class HighlightController : MonoBehaviour
         }
 
         intensity = Mathf.Max(0f, intensity);
+
+        if (config.IsRainbowEnabled(kind))
+        {
+            // Rotate the hue but keep the configured saturation/brightness.
+            Color.RGBToHSV(color, out _, out float saturation, out float value);
+            color = Color.HSVToRGB(rainbowHue, saturation, value);
+        }
     }
 
     private void HandleHotkeys()
@@ -246,10 +263,27 @@ public class HighlightController : MonoBehaviour
             RemoveTargets(HighlightKind.Scroll);
         }
 
+        if (config.HighlightMagnets.Value)
+        {
+            foreach (var magnet in UnityEngine.Object.FindObjectsOfType<MagnetPickup>())
+            {
+                if (magnet == null)
+                    continue;
+
+                // Only the magnet model itself (core + rim), not any ground effects.
+                var root = magnet.transform.Find("Magnet_ROOT");
+                AddTarget(magnet, root != null ? root : magnet.transform, HighlightKind.Magnet);
+            }
+        }
+        else
+        {
+            RemoveTargets(HighlightKind.Magnet);
+        }
+
         if (_targets.Count != _lastTrackedCount)
         {
             _lastTrackedCount = _targets.Count;
-            int enemies = 0, allies = 0, potions = 0, scrolls = 0;
+            int enemies = 0, allies = 0, potions = 0, scrolls = 0, magnets = 0;
             foreach (var target in _targets)
             {
                 switch (target.Kind)
@@ -258,10 +292,11 @@ public class HighlightController : MonoBehaviour
                     case HighlightKind.Ally: allies++; break;
                     case HighlightKind.HealthPotion: potions++; break;
                     case HighlightKind.Scroll: scrolls++; break;
+                    case HighlightKind.Magnet: magnets++; break;
                 }
             }
 
-            Plugin.Log.LogInfo($"Tracking {_targets.Count} objects ({enemies} enemies, {allies} allies, {potions} health potions, {scrolls} scrolls).");
+            Plugin.Log.LogInfo($"Tracking {_targets.Count} objects ({enemies} enemies, {allies} allies, {potions} health potions, {scrolls} scrolls, {magnets} magnets).");
         }
     }
 
