@@ -1,6 +1,6 @@
 # Spell Brigade Visibility Mod
 
-A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies**, an additive **green highlight to allies** (wizards), a **rainbow-cycling highlight to pickups** (health potions, scrolls / artifact chests and magnets), **world-space lines from your wizard to active pings and objective markers**, and **Windows text-to-speech for focused level-up cards**, without modifying any game files. Pickup colors can also be fixed (magenta potions, cyan scrolls, orange magnets) if you turn the rainbow effect off.
+A BepInEx mod for **The Spell Brigade** that adds an additive **red highlight to enemies**, an additive **green highlight to allies** (wizards), a **rainbow-cycling highlight to pickups** (health potions, scrolls / artifact chests and magnets), **world-space lines from your wizard to active pings and objective markers**, and **Windows text-to-speech for focused level-up cards and newly started objectives**, without modifying any game files. Pickup colors can also be fixed (magenta potions, cyan scrolls, orange magnets) if you turn the rainbow effect off.
 
 ![The mod in action: enemies glow red, your wizard glows green](docs/screenshot.png)
 
@@ -32,10 +32,11 @@ There are two parts: **BepInEx** (the mod loader — you only ever install this 
 
 - A small console window titled **BepInEx ... TheSpellBrigade** opens alongside the game. That's the mod loader: minimize it, don't close it.
 - In a run: enemies glow **red**, wizards **green**, pickups (health potions, scrolls/chests, magnets) **cycle through the rainbow**, pinging draws a **gold line** from your wizard to the ping, and objective markers get a **green line** while their icon is actually shown (at the screen edge or above the objective/hint).
+- When a new objective starts, its name is read aloud through the default Windows audio output (for example, “Seal the Rift”).
 - When level-up cards appear, hovering or navigating to a card reads its title and description through the default Windows audio output. Moving to another card interrupts the previous announcement; losing card focus stops it.
 - **F9** toggles visual effects on/off.
-- **F10** toggles card speech independently, and **F7** repeats the focused card.
-- **F8** writes highlight, world-line and card-speech diagnostics to `BepInEx\LogOutput.log`, including objective pointer visibility state, installed speech voices and the text found on the current card.
+- **F10** toggles all speech announcements (cards and objectives) independently of visual effects, and **F7** repeats the focused card.
+- **F8** writes highlight, world-line and speech diagnostics to `BepInEx\LogOutput.log`, including objective pointer visibility state, installed speech voices, objective-start speech state and the text found on the current card.
 
 ### Changing colors or brightness
 
@@ -43,9 +44,9 @@ Open `BepInEx\config\maxhatfull.spellbrigade.visibilitymod.cfg` in Notepad (it's
 
 ### Changing the speech voice
 
-Card speech uses the built-in Windows **SAPI** speech voices; Microsoft Narrator does not need to be running. Leave `Speech.Voice` empty to use the Windows default, or set it to an installed voice name such as `Microsoft Hazel Desktop` or `Microsoft Zira Desktop`. Press **F8** in game to log the exact names available on your PC. Some Narrator-only/natural voices are not exposed through SAPI.
+Speech announcements use the built-in Windows **SAPI** speech voices; Microsoft Narrator does not need to be running. Leave `Speech.Voice` empty to use the Windows default, or set it to an installed voice name such as `Microsoft Hazel Desktop` or `Microsoft Zira Desktop`. Press **F8** in game to log the exact names available on your PC. Some Narrator-only/natural voices are not exposed through SAPI.
 
-`Speech.Rate` is a speaking-rate multiplier from `0.5` to `4`, defaulting to `4x`. It is applied through SSML prosody with SAPI's older logarithmic `Rate` property reset to neutral. The selected voice may clip the maximum rate—Microsoft's desktop voices commonly top out around 3x even when 4x is requested. `Speech.Volume` ranges from `0` to `100`. Set `Speech.AnnounceCardPosition` to `false` if you only want the card contents without a trailing “1 of 3.” Save the config and restart the game after changing the voice.
+`Speech.Rate` is a speaking-rate multiplier from `0.5` to `4`, defaulting to `4x`. It is applied through SSML prosody with SAPI's older logarithmic `Rate` property reset to neutral. The selected voice may clip the maximum rate—Microsoft's desktop voices commonly top out around 3x even when 4x is requested. `Speech.Volume` ranges from `0` to `100` and applies to all announcements. Objective-start announcements are boosted to 200% of that configured volume (2× amplitude) by scaling their synthesised PCM audio before playback; level-up card announcements stay at the configured volume. Set `Speech.AnnounceCardPosition` to `false` if you only want the card contents without a trailing “1 of 3.” Set `Speech.AnnounceObjectives` to `false` to keep card speech but skip objective-start announcements. Save the config and restart the game after changing the voice.
 
 ### Changing settings live with ConfigurationManager
 
@@ -55,14 +56,15 @@ With the IL2CPP version of [BepInEx.ConfigurationManager](https://github.com/Bep
 
 ### Turning it off / uninstalling
 
-- Just card speech: press **F10**, or set `Speech.Enabled` to `false` in the config.
+- Just objective-start announcements: set `Speech.AnnounceObjectives` to `false` in the config.
+- All speech (cards and objectives): press **F10**, or set `Speech.Enabled` to `false` in the config.
 - The whole mod: delete `VisibilityMod.dll` and `System.Speech.dll` from `BepInEx\plugins\VisibilityMod\`.
 - All mods at once: rename `winhttp.dll` in the game folder to `winhttp.dll.disabled` (rename it back to re-enable).
 
 ### Good to know
 
 - Windows only, built for the current Steam version of the game. If the game updates and something stops working, ask whoever shared the mod with you for a new build.
-- It's purely local and only affects your own screen and audio — your friends don't need it installed for you to use it. Card speech observes UI focus and never selects or modifies an upgrade. As with any mod, use it in multiplayer at your own risk.
+- It's purely local and only affects your own screen and audio — your friends don't need it installed for you to use it. Card speech observes UI focus and never selects or modifies an upgrade; objective speech only observes the objective-start event and never modifies the objective. As with any mod, use it in multiplayer at your own risk.
 
 ## Build it yourself (development)
 
@@ -75,9 +77,9 @@ Prerequisites: a .NET SDK, and BepInEx installed in your game folder with the ga
 2. Launch The Spell Brigade (through Steam or `TheSpellBrigade.exe`) and start a run.
 3. In game:
    - **F9** — toggle visual effects on/off.
-   - **F10** — toggle level-up card speech on/off.
+   - **F10** — toggle speech announcements (cards and objectives) on/off.
    - **F7** — repeat the currently focused card.
-   - **F8** — dump diagnostics to `BepInEx\LogOutput.log` (highlight tracking, world-line/ping/objective pointer state, installed speech voices, and current card labels).
+   - **F8** — dump diagnostics to `BepInEx\LogOutput.log` (highlight tracking, world-line/ping/objective pointer state, installed speech voices, objective-start speech state, and current card labels).
 
 ### Configuration
 
@@ -107,8 +109,9 @@ Prerequisites: a .NET SDK, and BepInEx installed in your game folder with the ga
 | `Colors.Scroll` | `#00FFFF` | Scroll / artifact chest highlight color (HTML color). |
 | `Colors.Magnet` | `#FF9500` | Magnet highlight color (HTML color). |
 | `Input.ToggleKey` / `Input.DumpKey` | `F9` / `F8` | Visual-effects toggle and diagnostics keys (InputSystem key names). |
-| `Input.SpeechToggleKey` / `Input.SpeechRepeatKey` | `F10` / `F7` | Card-speech toggle and repeat keys. |
-| `Speech.Enabled` | `true` | Read focused level-up cards using Windows text-to-speech. |
+| `Input.SpeechToggleKey` / `Input.SpeechRepeatKey` | `F10` / `F7` | Speech-announcements toggle (cards and objectives) and card-repeat keys. |
+| `Speech.Enabled` | `true` | Master switch for speech announcements (focused level-up cards and objective starts) using Windows text-to-speech. |
+| `Speech.AnnounceObjectives` | `true` | Read out the name of each objective when it starts. Requires `Speech.Enabled`. |
 | `Speech.Voice` | empty | SAPI voice name; empty uses the Windows default. F8 logs available names. |
 | `Speech.Rate` | `4` | Speaking-rate multiplier from `0.5x` to `4x` (the voice may cap the maximum). |
 | `Speech.Volume` | `100` | Speech volume, from `0` to `100`. |
@@ -146,6 +149,8 @@ Note: the game's own hit-flash briefly overrides the highlight when something ta
 
 **Level-up card speech:** Harmony postfixes observe `StoreCard.StartHighlight`—the same focus state that enlarges a card for mouse, keyboard, or controller navigation—and `StopHighlight` cancels speech when focus is lost. Native IL2CPP casts identify the concrete card type so only its actual labels are read, excluding stat tooltips. Improvement announcements follow this order where applicable: spell/talent name, talent or improvement title, spell level, rarity, description, then `x of y` (with no `Upgrade` prefix). Spell names are looked up through the game's localization database using `SpellName_{SpellType}` (for example, `SpellName_Slash` → “Talon Slash”), so spell improvement, infusion and variant cards include the spell name; spell levels come directly from the card's `IProvideSpellInformation.GetLevel(SpellType)`, the same authoritative provider used by card setup. Other card types can announce their card name first. Duplicate text is removed, so a card whose own title already equals the spell name doesn't repeat it. The mod reads localized TextMeshPro `text` properties, strips rich-text formatting, then speaks asynchronously through Windows SAPI (`System.Speech`) using an SSML prosody rate multiplier. Focusing another card interrupts the previous announcement. No OCR, screen capture, game input injection, upgrade modification, or network traffic is involved.
 
+**Objective-start speech:** a Harmony postfix on `ObjectiveDirector.NotifyObjectiveStarted` observes the game's own objective-start notification—the same event used by the objective pop-up and objective details UI. It asks the active objective for its name term (`IAmObjective.GetNameTerm()`, falling back to `ObjectiveConfiguration.NameEntry` when needed), resolves that term in the game's `Localization_Strings` table for the current language, and speaks the resulting name through the same shared `WindowsSpeechService` as card speech. For these announcements the synthesised phrase is rendered to an in-memory WAV at the configured volume, its PCM samples are doubled (200% amplitude, clamped to avoid distortion), and the audio is played through the Windows waveform audio API (`winmm` `PlaySound`). Level-up card announcements continue to use direct asynchronous SAPI playback at the configured volume unchanged. A newer announcement interrupts the previous one, and the raw term plus resolved name are logged for diagnostics. The patch only reads the objective and never changes game state.
+
 ### Project layout
 
 ```
@@ -177,6 +182,9 @@ src/VisibilityMod/
   Speech/                           # namespace VisibilityMod.Speech
     CardSpeechController.cs         # focus state, hotkeys, card text extraction and announcements
     StoreCardSpeechPatch.cs         # Harmony postfixes for card focus/highlight callbacks
+    ObjectiveSpeech.cs              # objective-start name extraction, localization and announcement
+    ObjectiveSpeechPatch.cs         # Harmony postfix on ObjectiveDirector.NotifyObjectiveStarted
+    SpeechOutput.cs                 # shared WindowsSpeechService instance for all announcements
     WindowsSpeechService.cs         # lazy Windows SAPI initialisation, SSML prosody and asynchronous speech
 ```
 
@@ -228,6 +236,7 @@ Two IL2CPP quirks worth knowing: `BasePlugin` lives in `BepInEx.Unity.IL2CPP`, a
 - Highlight discovery/emission/overlay logic implemented and **verified working in a solo run** (red enemies, green wizards).
 - Highlights are re-applied in `RenderPipelineManager.beginCameraRendering` (after all game scripts have run for the frame) so game scripts that rewrite `MaterialPropertyBlock`s later in the frame can't make the highlight flicker; `LateUpdate` remains as a fallback. Material/renderer swaps on a character trigger a strategy rebuild.
 - Level-up card speech is **verified working in the live card UI**, including v0.4.0's localized spell names (`SpellName_{SpellType}`), authoritative spell levels from `GetLevel(SpellType)`, and true SSML prosody rate multiplier. Offline SAPI checks show the default `4x` setting speaks roughly 2.7× faster than the neutral rate and reaches the Microsoft desktop voice's maximum speed.
+- Objective-start speech is **verified working in-game**: Harmony postfix on `ObjectiveDirector.NotifyObjectiveStarted`, name resolved from `IAmObjective.GetNameTerm()` via `Localization_Strings`, and played at 200% volume (2× PCM gain through `winmm` `PlaySound`) so it is clearly louder than level-up card announcements.
 - Objective marker lines (main objective, objective components, and hint pointers) are **verified working** through the shared line system: lines follow the objective/hint marker only while the game's `ScreenPointer` icon is actually shown (at the screen edge or above the target).
 - ConfigurationManager IL2CPP is installed but disabled locally because this game build strips IMGUI methods it needs, causing `Method unstripping failed` error spam. Edit the `.cfg` file directly instead.
 - **Next:** optionally package for Thunderstore; no speech refactor is currently needed.

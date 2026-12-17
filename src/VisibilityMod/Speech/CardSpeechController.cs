@@ -27,7 +27,7 @@ public class CardSpeechController : MonoBehaviour
 
     public static CardSpeechController Instance { get; private set; }
 
-    private readonly WindowsSpeechService _speech = new();
+    private static WindowsSpeechService Speech => SpeechOutput.Service;
     private StoreCard _currentCard;
     private float _lastHighlightTime = -100f;
     private string _lastAnnouncement;
@@ -45,7 +45,7 @@ public class CardSpeechController : MonoBehaviour
 
     private void OnDestroy()
     {
-        _speech.Dispose();
+        SpeechOutput.Shutdown();
         if (Instance == this)
             Instance = null;
     }
@@ -134,18 +134,18 @@ public class CardSpeechController : MonoBehaviour
         {
             Plugin.Config.SpeechEnabled.Value = !Plugin.Config.SpeechEnabled.Value;
             bool enabled = Plugin.Config.SpeechEnabled.Value;
-            Plugin.Log.LogInfo($"Card speech {(enabled ? "enabled" : "disabled")}.");
+            Plugin.Log.LogInfo($"Speech announcements {(enabled ? "enabled" : "disabled")}.");
 
             if (enabled)
                 SpeakCurrentCard();
             else
-                _speech.Cancel();
+                Speech.Cancel();
         }
 
         if (keyboard[Plugin.Config.GetSpeechRepeatKey()].wasPressedThisFrame)
         {
             if (!Plugin.Config.SpeechEnabled.Value)
-                Plugin.Log.LogInfo("Card speech is disabled.");
+                Plugin.Log.LogInfo("Speech is disabled.");
             else if (HasUsableCurrentCard())
                 SpeakCurrentCard();
             else
@@ -172,7 +172,7 @@ public class CardSpeechController : MonoBehaviour
 
         _lastAnnouncement = announcement;
         Plugin.Log.LogInfo($"Speaking {DescribeCardType(_currentCard)}: {announcement}");
-        _speech.Speak(announcement);
+        Speech.Speak(announcement);
     }
 
     private bool HasUsableCurrentCard()
@@ -185,7 +185,7 @@ public class CardSpeechController : MonoBehaviour
     {
         _currentCard = null;
         _lastAnnouncement = null;
-        _speech.Cancel();
+        Speech.Cancel();
     }
 
     private string BuildAnnouncement(StoreCard card)
@@ -435,7 +435,7 @@ public class CardSpeechController : MonoBehaviour
         return CleanText(text.text);
     }
 
-    private static string CleanText(string value)
+    internal static string CleanText(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
             return null;
@@ -462,7 +462,8 @@ public class CardSpeechController : MonoBehaviour
         Plugin.Log.LogInfo($"Speech enabled: {Plugin.Config.SpeechEnabled.Value}");
         Plugin.Log.LogInfo($"Current card: {(_currentCard != null ? DescribeCardType(_currentCard) : "<none>")}");
         Plugin.Log.LogInfo($"Last announcement: {_lastAnnouncement ?? "<none>"}");
-        _speech.DumpInstalledVoices();
+        ObjectiveSpeech.DumpDiagnostics();
+        Speech.DumpInstalledVoices();
         if (HasUsableCurrentCard())
             DumpCardLabels(_currentCard);
     }

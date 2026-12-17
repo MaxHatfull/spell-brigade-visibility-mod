@@ -38,6 +38,7 @@ internal sealed class ModConfig
     public ConfigEntry<float> ObjectiveLineWidth;
     public ConfigEntry<bool> ObjectiveLineSeeThrough;
     public ConfigEntry<bool> SpeechEnabled;
+    public ConfigEntry<bool> SpeechAnnounceObjectives;
     public ConfigEntry<string> SpeechVoice;
     public ConfigEntry<float> SpeechRate;
     public ConfigEntry<int> SpeechVolume;
@@ -146,7 +147,10 @@ internal sealed class ModConfig
             "Draw objective marker lines on top of world geometry when the shader supports it.");
 
         SpeechEnabled = config.Bind("Speech", "Enabled", true,
-            "Read focused level-up cards using an installed Windows speech voice.");
+            "Master switch for speech announcements (focused level-up cards and objective starts) using an installed Windows speech voice.");
+
+        SpeechAnnounceObjectives = config.Bind("Speech", "AnnounceObjectives", true,
+            "Read out the name of each objective when it starts. Only used when Speech.Enabled is true.");
 
         SpeechVoice = config.Bind("Speech", "Voice", "",
             "Windows SAPI voice name. Leave empty for the system default. F8 logs installed voice names.");
@@ -169,7 +173,7 @@ internal sealed class ModConfig
             "Key that writes highlight, world-line and card speech diagnostics to the BepInEx log.");
 
         SpeechToggleKey = config.Bind("Input", "SpeechToggleKey", "F10",
-            "Key that toggles level-up card speech independently of visual effects.");
+            "Key that toggles all speech announcements (level-up cards and objectives) independently of visual effects.");
 
         SpeechRepeatKey = config.Bind("Input", "SpeechRepeatKey", "F7",
             "Key that repeats the currently focused level-up card.");

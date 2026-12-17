@@ -50,6 +50,16 @@ public class Plugin : BasePlugin
 
         try
         {
+            Harmony.CreateAndPatchAll(typeof(ObjectiveSpeechPatch));
+            Log.LogInfo("Objective speech patch applied.");
+        }
+        catch (System.Exception e)
+        {
+            Log.LogError($"Failed to patch objective starts; objective speech will be unavailable: {e}");
+        }
+
+        try
+        {
             Harmony.CreateAndPatchAll(typeof(PerformPingPatch));
             Log.LogInfo("Ping patch applied.");
         }
@@ -72,7 +82,7 @@ public class Plugin : BasePlugin
         }
 
         Log.LogInfo($"{PluginInfo.PLUGIN_NAME} v{PluginInfo.PLUGIN_VERSION} loaded. " +
-                    $"{Config.ToggleKey.Value} toggles visual effects, {Config.SpeechToggleKey.Value} toggles card speech, " +
+                    $"{Config.ToggleKey.Value} toggles visual effects, {Config.SpeechToggleKey.Value} toggles speech announcements, " +
                     $"{Config.SpeechRepeatKey.Value} repeats a card, {Config.DumpKey.Value} dumps diagnostics.");
     }
 }
