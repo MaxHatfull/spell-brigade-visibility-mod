@@ -5,8 +5,8 @@ namespace VisibilityMod.Highlights;
 
 /// <summary>
 /// One category of things to highlight (enemies, allies, a pickup type, ...).
-/// The base class owns target tracking, rescan/apply plumbing and the rainbow hue rotation;
-/// derived classes only say how to find their objects and which color/intensity to use.
+/// The base class owns target tracking and rescan/apply plumbing; derived classes say how
+/// to find their objects and which color/intensity to use at a given time.
 /// </summary>
 internal abstract class HighlightSource
 {
@@ -28,8 +28,16 @@ internal abstract class HighlightSource
     /// <summary>Find current objects and call <see cref="AddTarget"/> for each.</summary>
     protected abstract void Discover();
 
-    /// <summary>The configured (pre-rainbow) color and intensity for this source.</summary>
-    protected abstract void GetBaseHighlight(ModConfig config, out Color color, out float intensity);
+    /// <summary>The color and intensity for this source at the given time.</summary>
+    protected abstract void GetHighlight(ModConfig config, float time, out Color color, out float intensity);
+
+    /// <summary>Rotates <paramref name="baseColor"/>'s hue over time, keeping its saturation/brightness.</summary>
+    protected static Color ApplyRainbow(Color baseColor, ModConfig config, float time)
+    {
+        float hue = Mathf.Repeat(time / Mathf.Max(0.05f, config.RainbowCycleDuration.Value), 1f);
+        Color.RGBToHSV(baseColor, out _, out float saturation, out float value);
+        return Color.HSVToRGB(hue, saturation, value);
+    }
 
     public void Rescan(ModConfig config)
     {
@@ -44,17 +52,10 @@ internal abstract class HighlightSource
         Discover();
     }
 
-    public void Apply(ModConfig config, float rainbowHue)
+    public void Apply(ModConfig config, float time)
     {
-        GetBaseHighlight(config, out var color, out float intensity);
+        GetHighlight(config, time, out var color, out float intensity);
         intensity = Mathf.Max(0f, intensity);
-
-        if (config.IsRainbowEnabled(Kind))
-        {
-            // Rotate the hue but keep the configured saturation/brightness.
-            Color.RGBToHSV(color, out _, out float saturation, out float value);
-            color = Color.HSVToRGB(rainbowHue, saturation, value);
-        }
 
         foreach (var target in _targets)
             target.Apply(color, intensity);

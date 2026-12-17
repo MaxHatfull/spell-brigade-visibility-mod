@@ -1,7 +1,6 @@
 using BepInEx.Configuration;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using VisibilityMod.Highlights;
 
 namespace VisibilityMod;
 
@@ -188,17 +187,6 @@ internal sealed class ModConfig
     public Color GetScrollColor() => ParseColor(ScrollColor.Value, new Color(0f, 1f, 1f, 1f));
 
     public Color GetMagnetColor() => ParseColor(MagnetColor.Value, new Color(1f, 0.58f, 0f, 1f));
-
-    public bool IsRainbowEnabled(HighlightKind kind)
-    {
-        switch (kind)
-        {
-            case HighlightKind.HealthPotion: return RainbowHealthPotions.Value;
-            case HighlightKind.Scroll: return RainbowScrolls.Value;
-            case HighlightKind.Magnet: return RainbowMagnets.Value;
-            default: return false;
-        }
-    }
 
     public Color GetPingLineColor() => ParseColor(PingLineColor.Value, new Color(1f, 0.84f, 0f, 1f));
 

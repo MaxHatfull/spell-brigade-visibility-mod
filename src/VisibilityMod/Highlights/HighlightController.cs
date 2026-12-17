@@ -112,13 +112,10 @@ public class HighlightController : MonoBehaviour
         try
         {
             var config = Plugin.Config;
-
-            // One shared hue per frame, so all rainbow pickups shift together.
-            float rainbowHue = Mathf.Repeat(
-                Time.unscaledTime / Mathf.Max(0.05f, config.RainbowCycleDuration.Value), 1f);
+            float time = Time.unscaledTime;
 
             foreach (var source in _sources)
-                source.Apply(config, rainbowHue);
+                source.Apply(config, time);
         }
         catch (Exception e)
         {

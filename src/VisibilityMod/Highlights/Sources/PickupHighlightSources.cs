@@ -23,9 +23,11 @@ internal sealed class HealthPotionHighlightSource : HighlightSource
         }
     }
 
-    protected override void GetBaseHighlight(ModConfig config, out Color color, out float intensity)
+    protected override void GetHighlight(ModConfig config, float time, out Color color, out float intensity)
     {
         color = config.GetHealthPotionColor();
+        if (config.RainbowHealthPotions.Value)
+            color = ApplyRainbow(color, config, time);
         intensity = config.HealthPotionIntensity.Value;
     }
 }
@@ -65,9 +67,11 @@ internal sealed class ScrollHighlightSource : HighlightSource
         }
     }
 
-    protected override void GetBaseHighlight(ModConfig config, out Color color, out float intensity)
+    protected override void GetHighlight(ModConfig config, float time, out Color color, out float intensity)
     {
         color = config.GetScrollColor();
+        if (config.RainbowScrolls.Value)
+            color = ApplyRainbow(color, config, time);
         intensity = config.ScrollIntensity.Value;
     }
 }
@@ -93,9 +97,11 @@ internal sealed class MagnetHighlightSource : HighlightSource
         }
     }
 
-    protected override void GetBaseHighlight(ModConfig config, out Color color, out float intensity)
+    protected override void GetHighlight(ModConfig config, float time, out Color color, out float intensity)
     {
         color = config.GetMagnetColor();
+        if (config.RainbowMagnets.Value)
+            color = ApplyRainbow(color, config, time);
         intensity = config.MagnetIntensity.Value;
     }
 }

@@ -26,7 +26,7 @@ internal sealed class EnemyHighlightSource : HighlightSource
         }
     }
 
-    protected override void GetBaseHighlight(ModConfig config, out Color color, out float intensity)
+    protected override void GetHighlight(ModConfig config, float time, out Color color, out float intensity)
     {
         color = config.GetEnemyColor();
         intensity = config.Intensity.Value;
@@ -57,7 +57,7 @@ internal sealed class AllyHighlightSource : HighlightSource
         }
     }
 
-    protected override void GetBaseHighlight(ModConfig config, out Color color, out float intensity)
+    protected override void GetHighlight(ModConfig config, float time, out Color color, out float intensity)
     {
         color = config.GetAllyColor();
         intensity = config.Intensity.Value;

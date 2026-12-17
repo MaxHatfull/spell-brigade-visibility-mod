@@ -162,7 +162,7 @@ src/VisibilityMod/
   Highlights/                       # namespace VisibilityMod.Highlights
     HighlightKind.cs                # Enemy / Ally / HealthPotion / Scroll / Magnet categories
     HighlightController.cs          # injected MonoBehaviour: hotkeys, rescan loop, per-frame apply
-    HighlightSource.cs              # base class: target tracking, rescan/apply plumbing, rainbow rotation
+    HighlightSource.cs              # base class: target tracking, rescan/apply plumbing, rainbow helper
     HighlightTarget.cs              # per-object renderer tracking, emission/overlay setup, cleanup
     HighlightMaterials.cs           # additive material + emission property helpers
     Sources/                        # one discovery source per category
