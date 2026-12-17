@@ -9,7 +9,7 @@ namespace VisibilityMod.Highlights;
 /// to its body renderers, either through the shader's own emission output or through
 /// a duplicate overlay renderer that shares the original mesh/bones.
 /// </summary>
-internal sealed class HighlightTarget
+internal sealed class HighlightTarget : IHighlightTarget
 {
     public const string OverlayName = "__VMHighlight";
 
@@ -30,6 +30,7 @@ internal sealed class HighlightTarget
     private MaterialPropertyBlock _syncBlock;
 
     public Component Source { get; }
+    public object SourceKey => Source;
     public HighlightKind Kind { get; }
     public bool IsEnemy => Kind == HighlightKind.Enemy;
     public Transform VisualRoot { get; private set; }
@@ -235,7 +236,7 @@ internal sealed class HighlightTarget
         return overlay;
     }
 
-    public void Apply(Color color, float intensity)
+    public void Apply(ColorRgba color, float intensity)
     {
         if (!IsAlive)
             return;
@@ -245,7 +246,8 @@ internal sealed class HighlightTarget
         if (MaterialsChanged())
             Rebuild();
 
-        var highlight = new Color(color.r * intensity, color.g * intensity, color.b * intensity, 1f);
+        var scaled = HighlightMath.ScaleForHighlight(color, intensity);
+        var highlight = new Color(scaled.R, scaled.G, scaled.B, scaled.A);
 
         foreach (var entry in _entries)
         {

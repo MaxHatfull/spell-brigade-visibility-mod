@@ -30,6 +30,17 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!--
+      Pure, Unity-independent helpers live in VisibilityMod.Core so they can be
+      unit-tested in plain .NET. Compile the same sources directly into the plugin
+      so the deployed mod stays a single VisibilityMod.dll.
+    -->
+    <Compile Include="..\VisibilityMod.Core\**\*.cs"
+             Exclude="..\VisibilityMod.Core\bin\**;..\VisibilityMod.Core\obj\**"
+             LinkBase="Core" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- BepInEx 6 runtime (not copied to output; provided by the loader) -->
     <Reference Include="BepInEx.Core">
       <HintPath>$(BepInExCoreDir)\BepInEx.Core.dll</HintPath>

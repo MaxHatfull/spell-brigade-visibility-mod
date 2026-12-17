@@ -202,11 +202,13 @@ internal sealed class ModConfig
 
     private static Color ParseColor(string value, Color fallback)
     {
-        return ColorUtility.TryParseHtmlString(value, out var color) ? color : fallback;
+        return HtmlColor.TryParse(value, out var color)
+            ? new Color(color.R, color.G, color.B, color.A)
+            : fallback;
     }
 
     private static Key ParseKey(string value, Key fallback)
     {
-        return System.Enum.TryParse(value, true, out Key key) ? key : fallback;
+        return EnumParsing.ParseOrDefault(value, fallback);
     }
 }

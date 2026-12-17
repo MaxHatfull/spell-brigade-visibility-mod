@@ -151,9 +151,26 @@ Note: the game's own hit-flash briefly overrides the highlight when something ta
 
 **Objective-start speech:** a Harmony postfix on `ObjectiveDirector.NotifyObjectiveStarted` observes the game's own objective-start notification—the same event used by the objective pop-up and objective details UI. It asks the active objective for its name term (`IAmObjective.GetNameTerm()`, falling back to `ObjectiveConfiguration.NameEntry` when needed), resolves that term in the game's `Localization_Strings` table for the current language, and speaks the resulting name through the same shared `WindowsSpeechService` as card speech. For these announcements the synthesised phrase is rendered to an in-memory WAV at the configured volume, its PCM samples are doubled (200% amplitude, clamped to avoid distortion), and the audio is played through the Windows waveform audio API (`winmm` `PlaySound`). Level-up card announcements continue to use direct asynchronous SAPI playback at the configured volume unchanged. A newer announcement interrupts the previous one, and the raw term plus resolved name are logged for diagnostics. The patch only reads the objective and never changes game state.
 
+### Run tests
+
+```powershell
+dotnet test tests\VisibilityMod.Tests\VisibilityMod.Tests.csproj
+```
+
+The Unity-independent highlight helpers and lifecycle logic live in `src/VisibilityMod.Core/` so they can be tested in plain .NET; the same source files are compiled into `VisibilityMod.dll`.
+
 ### Project layout
 
 ```
+src/VisibilityMod.Core/             # plain .NET helpers shared with the tests (no Unity/game refs)
+  ColorRgba.cs, HtmlColor.cs        # color model + config color parsing
+  EnumParsing.cs                    # config key parsing with fallback
+  HighlightMath.cs                  # rainbow/HSV math + intensity scaling
+  Highlights/
+    IHighlightTarget.cs             # Unity-independent target contract
+    HighlightTargetList.cs          # add/prune/apply/clear target tracking
+    HighlightSourceBase.cs          # rescan/apply lifecycle base class
+tests/VisibilityMod.Tests/          # xUnit tests for VisibilityMod.Core
 src/VisibilityMod/
   VisibilityMod.csproj              # net6.0, references BepInEx core + interop assemblies from the game dir
   PluginInfo.cs                     # GUID / name / version
