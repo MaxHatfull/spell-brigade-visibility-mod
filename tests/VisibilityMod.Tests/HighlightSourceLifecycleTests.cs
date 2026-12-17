@@ -20,6 +20,7 @@ public class HighlightSourceLifecycleTests
         public int RebuiltRendererCount { get; set; }
         public int RebuildCount { get; private set; }
         public int ClearCount { get; private set; }
+        public string DescribeText { get; set; } = "fake";
         public List<(ColorRgba Color, float Intensity)> Applied { get; } = new();
 
         public void Rebuild()
@@ -32,7 +33,7 @@ public class HighlightSourceLifecycleTests
 
         public void Clear() => ClearCount++;
 
-        public string Describe() => "fake";
+        public string Describe() => DescribeText;
     }
 
     private sealed class NullLog : IHighlightLog
@@ -44,7 +45,7 @@ public class HighlightSourceLifecycleTests
 
     private sealed class FakeSource : HighlightSourceBase<TestConfig, FakeTarget>
     {
-        public FakeSource() : base(HighlightKind.Enemy, "fakes", new NullLog())
+        public FakeSource(IHighlightLog? log = null) : base(HighlightKind.Enemy, "fakes", log ?? new NullLog())
         {
         }
 
@@ -267,5 +268,62 @@ public class HighlightSourceLifecycleTests
         Assert.Equal(0, source.Count);
         Assert.Equal(1, first.ClearCount);
         Assert.Equal(1, second.ClearCount);
+    }
+
+    [Fact]
+    public void Rescan_AfterDeadTargetPruned_SameKeyCreatesNewTarget()
+    {
+        var config = new TestConfig();
+        var first = new FakeTarget { SourceKey = "a", RendererCount = 1 };
+        var source = new FakeSource();
+        source.DiscoverAction = () => source.Add("a", () => first, out _, out _);
+        source.Rescan(config);
+
+        first.IsAlive = false;
+        var replacement = new FakeTarget { SourceKey = "a", RendererCount = 1 };
+        bool created = false;
+        FakeTarget? result = null;
+        source.DiscoverAction = () => result = source.Add("a", () => replacement, out created, out _);
+        source.Rescan(config);
+
+        Assert.Same(replacement, result);
+        Assert.True(created);
+        Assert.Equal(1, first.ClearCount);
+        Assert.Equal(1, source.Count);
+    }
+
+    [Fact]
+    public void DumpDiagnostics_ListsLiveTargetsAndTruncatesBeyondMax()
+    {
+        var config = new TestConfig();
+        var log = new FakeLog();
+        var source = new FakeSource(log);
+        source.DiscoverAction = () =>
+        {
+            source.Add("a", () => new FakeTarget { SourceKey = "a", DescribeText = "target-a" }, out _, out _);
+            source.Add("b", () => new FakeTarget { SourceKey = "b", DescribeText = "target-b" }, out _, out _);
+            source.Add("c", () => new FakeTarget { SourceKey = "c", DescribeText = "target-c" }, out _, out _);
+        };
+        source.Rescan(config);
+
+        source.DumpDiagnostics(maxTargets: 2);
+
+        Assert.Equal(new[] { "target-a", "target-b", "... and 1 more fakes" }, log.Infos);
+    }
+
+    [Fact]
+    public void DumpDiagnostics_DeadTarget_LogsDeadMarker()
+    {
+        var config = new TestConfig();
+        var log = new FakeLog();
+        var source = new FakeSource(log);
+        var dead = new FakeTarget { SourceKey = "dead", DescribeText = "should-not-appear" };
+        source.DiscoverAction = () => source.Add("dead", () => dead, out _, out _);
+        source.Rescan(config);
+
+        dead.IsAlive = false;
+        source.DumpDiagnostics();
+
+        Assert.Equal(new[] { "<dead Enemy target>" }, log.Infos);
     }
 }

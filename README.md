@@ -171,7 +171,7 @@ src/VisibilityMod.Core/             # plain .NET core shared with the tests (no 
     HighlightRuntime.cs             # rescan loop, per-frame apply, enabled state, diagnostics
     IHighlightEnvironment.cs, IHighlightLog.cs
     IHighlightSource.cs, HighlightSourceBase.cs, HighlightSource.cs
-    IHighlightTarget.cs, HighlightTargetList.cs, HighlightTarget.cs
+    IHighlightTarget.cs, HighlightTarget.cs
     IHighlightCandidate.cs, IHighlightCandidateFinder.cs
     IHighlightRenderer.cs, IHighlightMaterial.cs, IHighlightPropertyBlock.cs,
     IHighlightTexture.cs, IHighlightRenderResources.cs
