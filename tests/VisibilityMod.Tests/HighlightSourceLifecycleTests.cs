@@ -35,9 +35,16 @@ public class HighlightSourceLifecycleTests
         public string Describe() => "fake";
     }
 
+    private sealed class NullLog : IHighlightLog
+    {
+        public void Info(string message) { }
+        public void Warning(string message) { }
+        public void Error(string message) { }
+    }
+
     private sealed class FakeSource : HighlightSourceBase<TestConfig, FakeTarget>
     {
-        public FakeSource() : base("fakes")
+        public FakeSource() : base(HighlightKind.Enemy, "fakes", new NullLog())
         {
         }
 
@@ -46,7 +53,7 @@ public class HighlightSourceLifecycleTests
 
         protected override bool IsEnabled(TestConfig config) => config.Enabled;
 
-        protected override void Discover()
+        protected override void Discover(TestConfig config)
         {
             DiscoverCalls++;
             DiscoverAction?.Invoke();

@@ -146,9 +146,6 @@ public class CardSpeechController : MonoBehaviour
             else
                 Plugin.Log.LogInfo("There is no active level-up card to repeat.");
         }
-
-        if (keyboard[Plugin.Config.GetDumpKey()].wasPressedThisFrame)
-            DumpDiagnostics();
     }
 
     private void SpeakCurrentCard()
@@ -436,7 +433,8 @@ public class CardSpeechController : MonoBehaviour
         return last is '.' or '!' or '?' ? value : value + ".";
     }
 
-    private void DumpDiagnostics()
+    /// <summary>Called by the mod-level diagnostics coordinator when the dump key is pressed.</summary>
+    public void DumpDiagnostics()
     {
         Plugin.Log.LogInfo("--- Card speech diagnostics ---");
         Plugin.Log.LogInfo($"Speech enabled: {Plugin.Config.SpeechEnabled.Value}");

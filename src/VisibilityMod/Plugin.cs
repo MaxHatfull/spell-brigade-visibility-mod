@@ -4,6 +4,7 @@ using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
+using VisibilityMod.Diagnostics;
 using VisibilityMod.Highlights;
 using VisibilityMod.Lines;
 using VisibilityMod.Lines.Patches;
@@ -25,6 +26,7 @@ public class Plugin : BasePlugin
         // Injects the managed MonoBehaviours into IL2CPP so Unity can call Update/LateUpdate.
         ClassInjector.RegisterTypeInIl2Cpp<HighlightController>();
         ClassInjector.RegisterTypeInIl2Cpp<WorldLineController>();
+        ClassInjector.RegisterTypeInIl2Cpp<DiagnosticsController>();
 
         var host = new GameObject("VisibilityMod.HighlightController");
         Object.DontDestroyOnLoad(host);
@@ -33,6 +35,10 @@ public class Plugin : BasePlugin
         var lineHost = new GameObject("VisibilityMod.WorldLineController");
         Object.DontDestroyOnLoad(lineHost);
         lineHost.AddComponent<WorldLineController>();
+
+        var diagnosticsHost = new GameObject("VisibilityMod.DiagnosticsController");
+        Object.DontDestroyOnLoad(diagnosticsHost);
+        diagnosticsHost.AddComponent<DiagnosticsController>();
 
         try
         {

@@ -1,0 +1,242 @@
+using VisibilityMod;
+using VisibilityMod.Highlights;
+
+namespace VisibilityMod.Tests;
+
+public class HighlightRuntimeTests
+{
+    private sealed class Harness
+    {
+        public HighlightSettings Settings { get; } = new();
+        public FakeHost Host { get; } = new();
+        public FakeLog Log { get; } = new();
+        public FakeSource Source { get; } = new();
+        public FakeRenderResources Resources { get; } = new();
+        public HighlightRuntime Runtime { get; }
+
+        public Harness()
+        {
+            Runtime = new HighlightRuntime(
+                new IHighlightSource[] { Source },
+                Resources,
+                Log,
+                Host,
+                () => Settings,
+                enabled => Settings.Enabled = enabled);
+        }
+    }
+
+    [Fact]
+    public void Update_RescansOnFirstCallAndAtConfiguredInterval()
+    {
+        var h = new Harness();
+        h.Host.UnscaledTime = 10f;
+
+        h.Runtime.Update();
+        Assert.Equal(1, h.Source.RescanCalls);
+        Assert.Equal(0, h.Source.ApplyCalls);
+        Assert.Contains("Highlight controller Update loop running.", h.Log.Infos);
+        Assert.Same(h.Settings, h.Source.LastRescanSettings);
+
+        h.Host.UnscaledTime = 10.4f;
+        h.Runtime.Update();
+        Assert.Equal(1, h.Source.RescanCalls);
+
+        h.Host.UnscaledTime = 10.5f;
+        h.Runtime.Update();
+        Assert.Equal(2, h.Source.RescanCalls);
+    }
+
+    [Fact]
+    public void Update_ClampsRescanIntervalToMinimum()
+    {
+        var h = new Harness();
+        h.Settings.RescanInterval = 0.01f;
+        h.Host.UnscaledTime = 0f;
+
+        h.Runtime.Update();
+        Assert.Equal(1, h.Source.RescanCalls);
+
+        h.Host.UnscaledTime = 0.05f;
+        h.Runtime.Update();
+        Assert.Equal(1, h.Source.RescanCalls);
+
+        h.Host.UnscaledTime = 0.1f;
+        h.Runtime.Update();
+        Assert.Equal(2, h.Source.RescanCalls);
+    }
+
+    [Fact]
+    public void Update_WhenDisabled_ClearsTargetsWithoutRescanning()
+    {
+        var h = new Harness();
+        h.Settings.Enabled = false;
+        h.Host.UnscaledTime = 10f;
+
+        h.Runtime.Update();
+
+        Assert.Equal(1, h.Source.ClearCalls);
+        Assert.Equal(0, h.Source.RescanCalls);
+        Assert.Equal(0, h.Source.ApplyCalls);
+
+        h.Runtime.Update();
+        Assert.Equal(2, h.Source.ClearCalls);
+    }
+
+    [Fact]
+    public void Update_ToggleKey_DisablesHighlightsAndClearsTargets()
+    {
+        var h = new Harness();
+        h.Host.UnscaledTime = 10f;
+        h.Host.PressedKeys.Add(h.Settings.ToggleKey);
+
+        h.Runtime.Update();
+
+        Assert.False(h.Settings.Enabled);
+        Assert.Contains("Highlights disabled.", h.Log.Infos);
+        Assert.True(h.Source.ClearCalls >= 1);
+        Assert.Equal(0, h.Source.RescanCalls);
+    }
+
+    [Fact]
+    public void Update_ToggleKey_EnablesHighlights()
+    {
+        var h = new Harness();
+        h.Settings.Enabled = false;
+        h.Host.UnscaledTime = 10f;
+        h.Host.PressedKeys.Add(h.Settings.ToggleKey);
+
+        h.Runtime.Update();
+
+        Assert.True(h.Settings.Enabled);
+        Assert.Contains("Highlights enabled.", h.Log.Infos);
+        Assert.Equal(1, h.Source.RescanCalls);
+    }
+
+    [Fact]
+    public void DumpDiagnostics_LogsEnabledAdditiveShaderAndSources()
+    {
+        var h = new Harness();
+        h.Source.Count = 2;
+
+        h.Runtime.DumpDiagnostics();
+
+        Assert.Equal(1, h.Source.DumpCalls);
+        Assert.Contains("--- Visibility Mod diagnostics ---", h.Log.Infos);
+        Assert.Contains("Enabled: True", h.Log.Infos);
+        Assert.Contains($"Additive overlay shader: {h.Resources.AdditiveShaderName}", h.Log.Infos);
+        Assert.Contains("fakes: 2 tracked", h.Log.Infos);
+    }
+
+    [Fact]
+    public void OnBeginCameraRendering_AppliesHighlightsOncePerFrame()
+    {
+        var h = new Harness();
+        h.Host.FrameCount = 5;
+        h.Host.UnscaledTime = 1.25f;
+
+        h.Runtime.OnBeginCameraRendering();
+        Assert.Equal(1, h.Source.ApplyCalls);
+        Assert.Equal(1.25f, h.Source.LastAppliedTime);
+        Assert.Same(h.Settings, h.Source.LastAppliedSettings);
+
+        h.Runtime.OnBeginCameraRendering();
+        Assert.Equal(1, h.Source.ApplyCalls);
+
+        h.Host.FrameCount = 6;
+        h.Runtime.OnBeginCameraRendering();
+        Assert.Equal(2, h.Source.ApplyCalls);
+
+        Assert.Single(h.Log.Infos,
+            message => message == "Applying highlights just before camera rendering (SRP callback active).");
+    }
+
+    [Fact]
+    public void OnBeginCameraRendering_WhenDisabled_DoesNotApplyHighlights()
+    {
+        var h = new Harness();
+        h.Settings.Enabled = false;
+        h.Host.FrameCount = 5;
+
+        h.Runtime.OnBeginCameraRendering();
+
+        Assert.Equal(0, h.Source.ApplyCalls);
+    }
+
+    [Fact]
+    public void LateUpdate_FallbackAppliesWhenNoCameraCallback()
+    {
+        var h = new Harness();
+        h.Host.FrameCount = 5;
+        h.Host.UnscaledTime = 1f;
+
+        h.Runtime.LateUpdate();
+        Assert.Equal(1, h.Source.ApplyCalls);
+
+        h.Runtime.LateUpdate();
+        Assert.Equal(1, h.Source.ApplyCalls);
+
+        h.Host.FrameCount = 6;
+        h.Runtime.LateUpdate();
+        Assert.Equal(2, h.Source.ApplyCalls);
+    }
+
+    [Fact]
+    public void LateUpdate_DoesNotDoubleApplyAfterCameraCallback()
+    {
+        var h = new Harness();
+        h.Host.FrameCount = 5;
+        h.Runtime.OnBeginCameraRendering();
+
+        h.Runtime.LateUpdate();
+
+        Assert.Equal(1, h.Source.ApplyCalls);
+    }
+
+    [Fact]
+    public void Update_LogsTrackingCountsOnlyWhenTotalChanges()
+    {
+        var h = new Harness();
+        h.Settings.RescanInterval = 0.1f;
+        h.Host.UnscaledTime = 0f;
+        h.Source.Count = 0;
+
+        h.Runtime.Update();
+        h.Host.UnscaledTime = 0.1f;
+        h.Runtime.Update();
+        h.Source.Count = 2;
+        h.Host.UnscaledTime = 0.2f;
+        h.Runtime.Update();
+
+        Assert.Single(h.Log.Infos, message => message == "Tracking 0 objects (0 fakes).");
+        Assert.Single(h.Log.Infos, message => message == "Tracking 2 objects (2 fakes).");
+    }
+
+    [Fact]
+    public void ApplyExceptions_AreLoggedAndThrottledAfterFive()
+    {
+        var h = new Harness();
+        h.Source.ThrowOnApply = new InvalidOperationException("boom");
+        h.Host.FrameCount = 0;
+
+        for (int i = 0; i < 7; i++)
+        {
+            h.Host.FrameCount++;
+            h.Runtime.OnBeginCameraRendering();
+        }
+
+        Assert.Equal(7, h.Source.ApplyCalls);
+        Assert.Equal(5, h.Log.Errors.Count(message => message.StartsWith("Highlight controller error:")));
+        Assert.Single(h.Log.Errors, message => message == "Further highlight errors will be suppressed.");
+    }
+
+    [Fact]
+    public void Shutdown_ClearsAllTargets()
+    {
+        var h = new Harness();
+
+        h.Runtime.Shutdown();
+
+        Assert.Equal(1, h.Source.ClearCalls);
+    }
+}

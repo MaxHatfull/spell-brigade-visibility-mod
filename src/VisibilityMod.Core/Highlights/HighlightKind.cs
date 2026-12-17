@@ -1,6 +1,6 @@
-﻿namespace VisibilityMod.Highlights;
+namespace VisibilityMod.Highlights;
 
-internal enum HighlightKind
+public enum HighlightKind
 {
     Enemy,
     Ally,

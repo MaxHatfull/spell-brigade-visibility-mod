@@ -13,12 +13,16 @@ public abstract class HighlightSourceBase<TConfig, TTarget>
 {
     private readonly HighlightTargetList<TTarget> _targets = new();
 
-    protected HighlightSourceBase(string displayName)
+    protected HighlightSourceBase(HighlightKind kind, string displayName, IHighlightLog log)
     {
+        Kind = kind;
         DisplayName = displayName ?? string.Empty;
+        Log = log;
     }
 
+    public HighlightKind Kind { get; }
     public string DisplayName { get; }
+    public IHighlightLog Log { get; }
     public int Count => _targets.Count;
     protected IReadOnlyList<TTarget> Targets => _targets.Targets;
 
@@ -26,7 +30,7 @@ public abstract class HighlightSourceBase<TConfig, TTarget>
     protected abstract bool IsEnabled(TConfig config);
 
     /// <summary>Find current objects and call <see cref="AddOrUpdate"/> for each.</summary>
-    protected abstract void Discover();
+    protected abstract void Discover(TConfig config);
 
     /// <summary>The color and intensity for this source at the given time.</summary>
     protected abstract void GetHighlight(TConfig config, float time, out ColorRgba color, out float intensity);
@@ -46,7 +50,7 @@ public abstract class HighlightSourceBase<TConfig, TTarget>
             return;
         }
 
-        Discover();
+        Discover(config);
     }
 
     public void Apply(TConfig config, float time)
@@ -60,5 +64,20 @@ public abstract class HighlightSourceBase<TConfig, TTarget>
     public void ClearTargets()
     {
         _targets.Clear();
+    }
+
+    public void DumpDiagnostics(int maxTargets = 8)
+    {
+        int shown = 0;
+        foreach (var target in Targets)
+        {
+            if (shown++ >= maxTargets)
+            {
+                Log.Info($"... and {Count - shown + 1} more {DisplayName}");
+                break;
+            }
+
+            Log.Info(target.IsAlive ? target.Describe() : $"<dead {Kind} target>");
+        }
     }
 }

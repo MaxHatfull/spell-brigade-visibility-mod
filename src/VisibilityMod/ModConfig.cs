@@ -1,6 +1,7 @@
 using BepInEx.Configuration;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using VisibilityMod.Highlights;
 
 namespace VisibilityMod;
 
@@ -177,6 +178,38 @@ internal sealed class ModConfig
         SpeechRepeatKey = config.Bind("Input", "SpeechRepeatKey", "F7",
             "Key that repeats the currently focused level-up card.");
     }
+
+    /// <summary>Builds the engine-independent highlight settings snapshot from the config entries.</summary>
+    public HighlightSettings ReadHighlightSettings()
+    {
+        return new HighlightSettings
+        {
+            Enabled = Enabled.Value,
+            HighlightEnemies = HighlightEnemies.Value,
+            HighlightAllies = HighlightAllies.Value,
+            HighlightLocalPlayer = HighlightLocalPlayer.Value,
+            HighlightHealthPotions = HighlightHealthPotions.Value,
+            HighlightScrolls = HighlightScrolls.Value,
+            HighlightMagnets = HighlightMagnets.Value,
+            Intensity = Intensity.Value,
+            HealthPotionIntensity = HealthPotionIntensity.Value,
+            ScrollIntensity = ScrollIntensity.Value,
+            MagnetIntensity = MagnetIntensity.Value,
+            RainbowHealthPotions = RainbowHealthPotions.Value,
+            RainbowScrolls = RainbowScrolls.Value,
+            RainbowMagnets = RainbowMagnets.Value,
+            RainbowCycleDuration = RainbowCycleDuration.Value,
+            EnemyColor = ToRgba(GetEnemyColor()),
+            AllyColor = ToRgba(GetAllyColor()),
+            HealthPotionColor = ToRgba(GetHealthPotionColor()),
+            ScrollColor = ToRgba(GetScrollColor()),
+            MagnetColor = ToRgba(GetMagnetColor()),
+            RescanInterval = RescanInterval.Value,
+            ToggleKey = GetToggleKey().ToString(),
+        };
+    }
+
+    private static ColorRgba ToRgba(Color color) => new(color.r, color.g, color.b, color.a);
 
     public Color GetEnemyColor() => ParseColor(EnemyColor.Value, new Color(1f, 0.16f, 0.16f, 1f));
 

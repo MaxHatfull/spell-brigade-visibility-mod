@@ -157,34 +157,51 @@ Note: the game's own hit-flash briefly overrides the highlight when something ta
 dotnet test tests\VisibilityMod.Tests\VisibilityMod.Tests.csproj
 ```
 
-The Unity-independent highlight helpers and lifecycle logic live in `src/VisibilityMod.Core/` so they can be tested in plain .NET; the same source files are compiled into `VisibilityMod.dll`.
+The highlight feature follows a ports-and-adapters split: `src/VisibilityMod.Core/` owns the lifecycle, strategy decisions, discovery sources, material rules and runtime loop with no Unity/game refs; the mod's `Adapters/` classes implement small engine/game ports (`IHighlightRenderer`, `IHighlightMaterial`, `IHighlightCandidateFinder`, etc.). The same core source files are compiled into `VisibilityMod.dll` so there is still only one deployed mod assembly.
 
 ### Project layout
 
 ```
-src/VisibilityMod.Core/             # plain .NET helpers shared with the tests (no Unity/game refs)
+src/VisibilityMod.Core/             # plain .NET core shared with the tests (no Unity/game refs)
   ColorRgba.cs, HtmlColor.cs        # color model + config color parsing
   EnumParsing.cs                    # config key parsing with fallback
   HighlightMath.cs                  # rainbow/HSV math + intensity scaling
   Highlights/
-    IHighlightTarget.cs             # Unity-independent target contract
-    HighlightTargetList.cs          # add/prune/apply/clear target tracking
-    HighlightSourceBase.cs          # rescan/apply lifecycle base class
+    HighlightSettings.cs            # config snapshot read from BepInEx at the boundary
+    HighlightRuntime.cs             # hotkeys, rescan loop, per-frame apply, diagnostics
+    IHighlightHost.cs, IHighlightLog.cs
+    IHighlightSource.cs, HighlightSourceBase.cs, HighlightSource.cs
+    IHighlightTarget.cs, HighlightTargetList.cs, HighlightTarget.cs
+    IHighlightCandidate.cs, IHighlightCandidateFinder.cs
+    IHighlightRenderer.cs, IHighlightMaterial.cs, IHighlightPropertyBlock.cs,
+    IHighlightTexture.cs, IHighlightRenderResources.cs
+    HighlightMaterialHelper.cs      # additive/blend/tint/emission material rules
+    Sources/
+      CharacterHighlightSources.cs  # enemies, allies
+      PickupHighlightSources.cs     # health potions, scrolls/chests, magnets
 tests/VisibilityMod.Tests/          # xUnit tests for VisibilityMod.Core
 src/VisibilityMod/
   VisibilityMod.csproj              # net6.0, references BepInEx core + interop assemblies from the game dir
   PluginInfo.cs                     # GUID / name / version
   Plugin.cs                         # entry point: config, IL2CPP injection, controller GameObjects
-  ModConfig.cs                      # BepInEx config entries + color/key parsing (shared)
+  ModConfig.cs                      # BepInEx config entries + HighlightSettings snapshot
   Highlights/                       # namespace VisibilityMod.Highlights
-    HighlightKind.cs                # Enemy / Ally / HealthPotion / Scroll / Magnet categories
-    HighlightController.cs          # injected MonoBehaviour: hotkeys, rescan loop, per-frame apply
-    HighlightSource.cs              # base class: target tracking, rescan/apply plumbing, rainbow helper
-    HighlightTarget.cs              # per-object renderer tracking, emission/overlay setup, cleanup
-    HighlightMaterials.cs           # additive material + emission property helpers
-    Sources/                        # one discovery source per category
-      CharacterHighlightSources.cs  # enemies (Enemy.AllEnemies), allies (PlayerMotor)
-      PickupHighlightSources.cs     # health potions, scrolls/chests, magnets
+    HighlightController.cs          # thin MonoBehaviour wrapper around HighlightRuntime
+    HighlightMaterials.cs           # thin Material convenience wrapper for world lines
+    Adapters/                       # thin adapters over Unity/game APIs
+      Discovery/                    # namespace VisibilityMod.Highlights.Adapters.Discovery
+        HighlightCandidate.cs       # Component/Transform -> IHighlightCandidate
+        EnemyFinder.cs              # Enemy.AllEnemies -> IHighlightCandidateFinder
+        AllyFinder.cs               # PlayerMotor query -> IHighlightCandidateFinder
+        HealthPotionFinder.cs       # HealthPickup query -> IHighlightCandidateFinder
+        ScrollFinder.cs             # chest/scroll queries -> IHighlightCandidateFinder
+        MagnetFinder.cs             # MagnetPickup query -> IHighlightCandidateFinder
+      UnityHighlightRenderer.cs     # Renderer, overlay creation, property blocks
+      UnityHighlightMaterial.cs     # Material, property blocks, additive shader resources
+      UnityHighlightHost.cs         # time, frame count, keyboard input
+      BepInExHighlightLog.cs        # logging port -> Plugin.Log
+  Diagnostics/                      # namespace VisibilityMod.Diagnostics
+    DiagnosticsController.cs        # mod-level F8 dispatch to highlight/line/speech diagnostics
   Lines/                            # namespace VisibilityMod.Lines (shared world-line renderer)
     WorldLineController.cs          # injected MonoBehaviour: local player, materials, LineRenderer updates
     LineSource.cs                   # base target tracking + style/enable/lifecycle plumbing
