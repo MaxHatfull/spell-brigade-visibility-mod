@@ -5,7 +5,8 @@ using HarmonyLib;
 using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
 using VisibilityMod.Highlights;
-using VisibilityMod.PingLines;
+using VisibilityMod.Lines;
+using VisibilityMod.Lines.Patches;
 using VisibilityMod.Speech;
 
 namespace VisibilityMod;
@@ -23,15 +24,15 @@ public class Plugin : BasePlugin
 
         // Injects the managed MonoBehaviours into IL2CPP so Unity can call Update/LateUpdate.
         ClassInjector.RegisterTypeInIl2Cpp<HighlightController>();
-        ClassInjector.RegisterTypeInIl2Cpp<PingLineController>();
+        ClassInjector.RegisterTypeInIl2Cpp<WorldLineController>();
 
         var host = new GameObject("VisibilityMod.HighlightController");
         Object.DontDestroyOnLoad(host);
         host.AddComponent<HighlightController>();
 
-        var pingHost = new GameObject("VisibilityMod.PingLineController");
-        Object.DontDestroyOnLoad(pingHost);
-        pingHost.AddComponent<PingLineController>();
+        var lineHost = new GameObject("VisibilityMod.WorldLineController");
+        Object.DontDestroyOnLoad(lineHost);
+        lineHost.AddComponent<WorldLineController>();
 
         try
         {
@@ -55,6 +56,19 @@ public class Plugin : BasePlugin
         catch (System.Exception e)
         {
             Log.LogError($"Failed to patch pings; ping lines will be unavailable: {e}");
+        }
+
+        try
+        {
+            Harmony.CreateAndPatchAll(typeof(ObjectivePointerStartPatch));
+            Harmony.CreateAndPatchAll(typeof(ObjectivePointerComponentStartPatch));
+            Harmony.CreateAndPatchAll(typeof(ObjectivePointerHintStartPatch));
+            Harmony.CreateAndPatchAll(typeof(ObjectivePointerStopPatch));
+            Log.LogInfo("Objective pointer patches applied.");
+        }
+        catch (System.Exception e)
+        {
+            Log.LogError($"Failed to patch objective pointers; objective lines will be unavailable: {e}");
         }
 
         Log.LogInfo($"{PluginInfo.PLUGIN_NAME} v{PluginInfo.PLUGIN_VERSION} loaded. " +

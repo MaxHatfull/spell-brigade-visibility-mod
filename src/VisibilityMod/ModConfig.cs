@@ -32,6 +32,11 @@ internal sealed class ModConfig
     public ConfigEntry<float> PingLineIntensity;
     public ConfigEntry<float> PingLineWidth;
     public ConfigEntry<bool> PingLineSeeThrough;
+    public ConfigEntry<bool> ObjectiveLinesEnabled;
+    public ConfigEntry<string> ObjectiveLineColor;
+    public ConfigEntry<float> ObjectiveLineIntensity;
+    public ConfigEntry<float> ObjectiveLineWidth;
+    public ConfigEntry<bool> ObjectiveLineSeeThrough;
     public ConfigEntry<bool> SpeechEnabled;
     public ConfigEntry<string> SpeechVoice;
     public ConfigEntry<float> SpeechRate;
@@ -125,6 +130,21 @@ internal sealed class ModConfig
         PingLineSeeThrough = config.Bind("PingLines", "SeeThroughWalls", true,
             "Draw ping lines on top of world geometry when the shader supports it.");
 
+        ObjectiveLinesEnabled = config.Bind("ObjectiveLines", "Enabled", true,
+            "Draw a line from your wizard to active quest objective markers (main objective, objective components such as pushables or statues, and their hint markers).");
+
+        ObjectiveLineColor = config.Bind("ObjectiveLines", "Color", "#00FFA2",
+            "Color of objective marker lines, as a HTML color (#RRGGBB or #RRGGBBAA). Matches the game's green pointer arrow tint.");
+
+        ObjectiveLineIntensity = config.Bind("ObjectiveLines", "Intensity", 1.5f,
+            "Brightness multiplier for objective marker lines.");
+
+        ObjectiveLineWidth = config.Bind("ObjectiveLines", "Width", 0.06f,
+            "Width of objective marker lines in world units (metres).");
+
+        ObjectiveLineSeeThrough = config.Bind("ObjectiveLines", "SeeThroughWalls", true,
+            "Draw objective marker lines on top of world geometry when the shader supports it.");
+
         SpeechEnabled = config.Bind("Speech", "Enabled", true,
             "Read focused level-up cards using an installed Windows speech voice.");
 
@@ -177,6 +197,8 @@ internal sealed class ModConfig
     }
 
     public Color GetPingLineColor() => ParseColor(PingLineColor.Value, new Color(1f, 0.84f, 0f, 1f));
+
+    public Color GetObjectiveLineColor() => ParseColor(ObjectiveLineColor.Value, new Color(0f, 1f, 0.6353f, 1f));
 
     public Key GetToggleKey() => ParseKey(ToggleKey.Value, Key.F9);
 

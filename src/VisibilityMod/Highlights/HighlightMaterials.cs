@@ -117,14 +117,14 @@ internal static class HighlightMaterials
     }
 
     /// <summary>Makes a material render on top of world geometry, if its shader allows it.</summary>
-    public static void TrySetSeeThrough(Material material)
+    public static void TrySetSeeThrough(Material material, bool seeThrough = true)
     {
         if (material == null)
             return;
 
         if (material.HasProperty(ZTestId))
-            material.SetInt(ZTestId, (int)CompareFunction.Always);
-        material.renderQueue = 4000;
+            material.SetInt(ZTestId, (int)(seeThrough ? CompareFunction.Always : CompareFunction.LessEqual));
+        material.renderQueue = seeThrough ? 4000 : (int)RenderQueue.Transparent;
     }
 
     /// <summary>
