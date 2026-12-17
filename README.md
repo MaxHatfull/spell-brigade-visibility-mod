@@ -31,11 +31,11 @@ There are two parts: **BepInEx** (the mod loader — you only ever install this 
 ### How to tell it's working
 
 - A small console window titled **BepInEx ... TheSpellBrigade** opens alongside the game. That's the mod loader: minimize it, don't close it.
-- In a run: enemies glow **red**, wizards **green**, pickups (health potions, scrolls/chests, magnets) **cycle through the rainbow**, pinging draws a **gold line** from your wizard to the ping, and active objective markers get a **green line**.
+- In a run: enemies glow **red**, wizards **green**, pickups (health potions, scrolls/chests, magnets) **cycle through the rainbow**, pinging draws a **gold line** from your wizard to the ping, and objective markers get a **green line** while their icon is actually shown (at the screen edge or above the objective/hint).
 - When level-up cards appear, hovering or navigating to a card reads its title and description through the default Windows audio output. Moving to another card interrupts the previous announcement; losing card focus stops it.
 - **F9** toggles visual effects on/off.
 - **F10** toggles card speech independently, and **F7** repeats the focused card.
-- **F8** writes highlight and card-speech diagnostics to `BepInEx\LogOutput.log`, including installed speech voices and the text found on the current card.
+- **F8** writes highlight, world-line and card-speech diagnostics to `BepInEx\LogOutput.log`, including objective pointer visibility state, installed speech voices and the text found on the current card.
 
 ### Changing colors or brightness
 
@@ -77,7 +77,7 @@ Prerequisites: a .NET SDK, and BepInEx installed in your game folder with the ga
    - **F9** — toggle visual effects on/off.
    - **F10** — toggle level-up card speech on/off.
    - **F7** — repeat the currently focused card.
-   - **F8** — dump diagnostics to `BepInEx\LogOutput.log` (highlight tracking, installed speech voices, and current card labels).
+   - **F8** — dump diagnostics to `BepInEx\LogOutput.log` (highlight tracking, world-line/ping/objective pointer state, installed speech voices, and current card labels).
 
 ### Configuration
 
@@ -118,7 +118,7 @@ Prerequisites: a .NET SDK, and BepInEx installed in your game folder with the ga
 | `PingLines.Intensity` | `1.5` | Ping line brightness multiplier. |
 | `PingLines.Width` | `0.06` | Line width in metres. |
 | `PingLines.SeeThroughWalls` | `true` | Draw ping lines over world geometry if the shader allows it. |
-| `ObjectiveLines.Enabled` | `true` | Draw a line from your wizard to active objective markers (main objective, objective components, and hint markers). |
+| `ObjectiveLines.Enabled` | `true` | Draw a line from your wizard to an objective marker (main objective, objective components, and hint markers) whenever its icon is shown at the screen edge or above the target. |
 | `ObjectiveLines.Color` | `#00FFA2` | Objective line color (HTML color), matching the game's green pointer arrow tint. |
 | `ObjectiveLines.Intensity` | `1.5` | Objective line brightness multiplier. |
 | `ObjectiveLines.Width` | `0.06` | Line width in metres. |
@@ -142,7 +142,7 @@ Note: the game's own hit-flash briefly overrides the highlight when something ta
 **World lines:** a shared `WorldLineController` draws configurable additive, camera-facing world-space `LineRenderer`s from the local wizard's chest to any transform registered by a line source. Each source only tracks its targets and supplies a style (color, intensity, width, see-through, endpoint offsets); the controller handles local-player lookup, materials and renderer lifecycle for all of them.
 
 - **Pings:** a Harmony postfix on `PingPerformer.PerformPing` reports every ping (object pings and ground/location pings, on all clients) together with the game's own ping visibility duration. Lines target the ping's `pingableTransform` (or the ping object's position) and follow moving targets and your own movement. Re-pinging the same object extends the existing line; lines disappear when the ping expires, is deactivated, or its target is destroyed.
-- **Objective markers:** Harmony postfixes on `ScreenPointerManager.StartPointingTowardsObjective`, `StartPointingTowardsObjectiveComponent`, `StartHintPointingTowardsObjectiveComponent` and `StopPointing` observe the game's own markers for the main objective, objective components (pushable balls, herding targets, destructible statues, ...), and hint pointers shown when a component needs attention (e.g. out of its zone). The line follows the pointer's `Transform` until the marker stops. Only one pointer per target exists at a time, so a hint pointer replacing a regular one shares the same line.
+- **Objective markers:** Harmony postfixes on `ScreenPointerManager.StartPointingTowardsObjective`, `StartPointingTowardsObjectiveComponent`, `StartHintPointingTowardsObjectiveComponent` and `StopPointing` observe the game's own markers for the main objective, objective components (pushable balls, herding targets, destructible statues, ...), and hint pointers shown when a component needs attention (e.g. out of its zone). The source resolves each tracked target's `ScreenPointer` from the game's `activePointers` dictionary (with a cached/scene fallback) and only draws a line while that pointer is active, enabled and its `IsShown` animation parameter is true (falling back to `wasShown` if no animator is present), so pointers whose icon is hidden — such as on-screen targets with no above-target marker — do not reveal the target. The line follows the pointer's `Transform` until the marker stops. Only one pointer per target exists at a time, so a hint pointer replacing a regular one shares the same line.
 
 **Level-up card speech:** Harmony postfixes observe `StoreCard.StartHighlight`—the same focus state that enlarges a card for mouse, keyboard, or controller navigation—and `StopHighlight` cancels speech when focus is lost. Native IL2CPP casts identify the concrete card type so only its actual labels are read, excluding stat tooltips. Improvement announcements follow this order where applicable: spell/talent name, talent or improvement title, spell level, rarity, description, then `x of y` (with no `Upgrade` prefix). Spell names are looked up through the game's localization database using `SpellName_{SpellType}` (for example, `SpellName_Slash` → “Talon Slash”), so spell improvement, infusion and variant cards include the spell name; spell levels come directly from the card's `IProvideSpellInformation.GetLevel(SpellType)`, the same authoritative provider used by card setup. Other card types can announce their card name first. Duplicate text is removed, so a card whose own title already equals the spell name doesn't repeat it. The mod reads localized TextMeshPro `text` properties, strips rich-text formatting, then speaks asynchronously through Windows SAPI (`System.Speech`) using an SSML prosody rate multiplier. Focusing another card interrupts the previous announcement. No OCR, screen capture, game input injection, upgrade modification, or network traffic is involved.
 
@@ -170,7 +170,7 @@ src/VisibilityMod/
     LineStyle.cs                    # color/intensity/width/see-through/endpoint offsets
     Sources/
       PingLineSource.cs             # active pings (expiry, re-ping extension)
-      ObjectiveLineSource.cs        # active objective markers
+      ObjectiveLineSource.cs        # active objective markers, gated on shown ScreenPointer icons
     Patches/
       PerformPingPatch.cs           # Harmony postfix on PingPerformer.PerformPing
       ObjectivePointerPatches.cs    # Harmony postfixes on ScreenPointerManager objective pointer calls
@@ -228,7 +228,7 @@ Two IL2CPP quirks worth knowing: `BasePlugin` lives in `BepInEx.Unity.IL2CPP`, a
 - Highlight discovery/emission/overlay logic implemented and **verified working in a solo run** (red enemies, green wizards).
 - Highlights are re-applied in `RenderPipelineManager.beginCameraRendering` (after all game scripts have run for the frame) so game scripts that rewrite `MaterialPropertyBlock`s later in the frame can't make the highlight flicker; `LateUpdate` remains as a fallback. Material/renderer swaps on a character trigger a strategy rebuild.
 - Level-up card speech is **verified working in the live card UI**, including v0.4.0's localized spell names (`SpellName_{SpellType}`), authoritative spell levels from `GetLevel(SpellType)`, and true SSML prosody rate multiplier. Offline SAPI checks show the default `4x` setting speaks roughly 2.7× faster than the neutral rate and reaches the Microsoft desktop voice's maximum speed.
-- Objective marker lines (main objective, objective components, and hint pointers) are implemented through the shared line system, pending in-game verification.
+- Objective marker lines (main objective, objective components, and hint pointers) are implemented through the shared line system and gated on the game's `ScreenPointer` actually showing its icon (edge-of-screen or above-target), pending in-game verification.
 - ConfigurationManager IL2CPP is installed but disabled locally because this game build strips IMGUI methods it needs, causing `Method unstripping failed` error spam. Edit the `.cfg` file directly instead.
 - **Next:** optionally package for Thunderstore; no speech refactor is currently needed.
 

@@ -32,6 +32,24 @@ internal abstract class LineSource
     {
     }
 
+    /// <summary>
+    /// Whether a tracked target should actually be drawn right now. Sources that mirror a
+    /// game indicator (such as a ScreenPointer) override this so lines only appear while
+    /// that indicator is visible.
+    /// </summary>
+    public virtual bool IsTargetVisible(LineTarget line) => true;
+
+    public virtual void DumpDiagnostics()
+    {
+        foreach (var line in _targets)
+        {
+            var target = line.Target;
+            string name = target != null ? target.name : "<destroyed>";
+            string renderer = line.Renderer == null ? "none" : (line.Renderer.enabled ? "enabled" : "disabled");
+            Plugin.Log.LogInfo($"  '{name}' visible={IsTargetVisible(line)} renderer={renderer}");
+        }
+    }
+
     /// <summary>Drops targets whose Unity transform has been destroyed.</summary>
     public void PruneDeadTargets()
     {

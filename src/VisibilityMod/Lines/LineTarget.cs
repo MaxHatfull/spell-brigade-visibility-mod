@@ -12,6 +12,7 @@ internal sealed class LineTarget
     public object Owner;
     public float ExpiresAt = float.PositiveInfinity;
     public LineRenderer Renderer;
+    public bool LastVisible;
 
     public void DestroyVisual()
     {

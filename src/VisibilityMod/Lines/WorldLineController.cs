@@ -63,10 +63,10 @@ public class WorldLineController : MonoBehaviour
     }
 
     /// <summary>Called by the Harmony patch when the game starts pointing at an objective.</summary>
-    public static void NotifyObjectivePointerStarted(Transform target)
+    public static void NotifyObjectivePointerStarted(ScreenPointerManager manager, Transform target)
     {
         if (Instance != null && Instance._sources[1] is ObjectiveLineSource objectiveSource)
-            objectiveSource.NotifyPointerStarted(target);
+            objectiveSource.NotifyPointerStarted(manager, target);
     }
 
     /// <summary>Called by the Harmony patch when the game stops pointing at a target.</summary>
@@ -135,8 +135,12 @@ public class WorldLineController : MonoBehaviour
         foreach (var line in source.Targets)
         {
             var target = line.Target;
-            if (target == null)
+            if (target == null || !source.IsTargetVisible(line))
+            {
+                if (line.Renderer != null)
+                    line.Renderer.enabled = false;
                 continue;
+            }
 
             if (line.Renderer == null)
                 line.Renderer = CreateLine(width, material);
@@ -215,6 +219,19 @@ public class WorldLineController : MonoBehaviour
     {
         foreach (var source in _sources)
             source.HideAllVisuals();
+    }
+
+    public void DumpDiagnostics()
+    {
+        Plugin.Log.LogInfo("--- World line diagnostics ---");
+        string playerName = _localPlayer != null ? _localPlayer.name : "<none>";
+        Plugin.Log.LogInfo($"Local player: '{playerName}'");
+
+        foreach (var source in _sources)
+        {
+            Plugin.Log.LogInfo($"{source.DisplayName}: {source.Count} tracked (enabled={source.IsEnabled(Plugin.Config)})");
+            source.DumpDiagnostics();
+        }
     }
 
     [HideFromIl2Cpp]

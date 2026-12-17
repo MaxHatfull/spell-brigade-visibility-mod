@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using VisibilityMod.Highlights.Sources;
+using VisibilityMod.Lines;
 
 namespace VisibilityMod.Highlights;
 
@@ -191,6 +192,9 @@ public class HighlightController : MonoBehaviour
             Plugin.Log.LogInfo($"{source.DisplayName}: {source.Count} tracked");
             source.DumpDiagnostics();
         }
+
+        if (WorldLineController.Instance != null)
+            WorldLineController.Instance.DumpDiagnostics();
     }
 
     [HideFromIl2Cpp]

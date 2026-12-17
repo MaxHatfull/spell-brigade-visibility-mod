@@ -7,9 +7,9 @@ namespace VisibilityMod.Lines.Patches;
 [HarmonyPatch(typeof(ScreenPointerManager), nameof(ScreenPointerManager.StartPointingTowardsObjective))]
 internal static class ObjectivePointerStartPatch
 {
-    private static void Postfix(Transform target)
+    private static void Postfix(ScreenPointerManager __instance, Transform target)
     {
-        WorldLineController.NotifyObjectivePointerStarted(target);
+        WorldLineController.NotifyObjectivePointerStarted(__instance, target);
     }
 }
 
@@ -17,9 +17,9 @@ internal static class ObjectivePointerStartPatch
 [HarmonyPatch(typeof(ScreenPointerManager), nameof(ScreenPointerManager.StartPointingTowardsObjectiveComponent))]
 internal static class ObjectivePointerComponentStartPatch
 {
-    private static void Postfix(Transform target)
+    private static void Postfix(ScreenPointerManager __instance, Transform target)
     {
-        WorldLineController.NotifyObjectivePointerStarted(target);
+        WorldLineController.NotifyObjectivePointerStarted(__instance, target);
     }
 }
 
@@ -27,9 +27,9 @@ internal static class ObjectivePointerComponentStartPatch
 [HarmonyPatch(typeof(ScreenPointerManager), nameof(ScreenPointerManager.StartHintPointingTowardsObjectiveComponent))]
 internal static class ObjectivePointerHintStartPatch
 {
-    private static void Postfix(Transform target)
+    private static void Postfix(ScreenPointerManager __instance, Transform target)
     {
-        WorldLineController.NotifyObjectivePointerStarted(target);
+        WorldLineController.NotifyObjectivePointerStarted(__instance, target);
     }
 }
 

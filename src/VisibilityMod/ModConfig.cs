@@ -131,7 +131,7 @@ internal sealed class ModConfig
             "Draw ping lines on top of world geometry when the shader supports it.");
 
         ObjectiveLinesEnabled = config.Bind("ObjectiveLines", "Enabled", true,
-            "Draw a line from your wizard to active quest objective markers (main objective, objective components such as pushables or statues, and their hint markers).");
+            "Draw a line from your wizard to a quest objective marker whenever its icon is shown (at the screen edge or above the target). Covers the main objective, objective components such as pushables or statues, and their hint markers.");
 
         ObjectiveLineColor = config.Bind("ObjectiveLines", "Color", "#00FFA2",
             "Color of objective marker lines, as a HTML color (#RRGGBB or #RRGGBBAA). Matches the game's green pointer arrow tint.");
