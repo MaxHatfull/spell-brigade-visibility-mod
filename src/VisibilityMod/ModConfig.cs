@@ -170,7 +170,7 @@ internal sealed class ModConfig
             "Key (Unity InputSystem Key name, e.g. F9) that toggles the highlights.");
 
         DumpKey = config.Bind("Input", "DumpKey", "F8",
-            "Key that writes highlight, world-line and card speech diagnostics to the BepInEx log.");
+            "Key that writes highlight, world-line and speech diagnostics to the BepInEx log.");
 
         SpeechToggleKey = config.Bind("Input", "SpeechToggleKey", "F10",
             "Key that toggles all speech announcements (level-up cards and objectives) independently of visual effects.");

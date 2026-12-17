@@ -185,6 +185,7 @@ src/VisibilityMod/
     ObjectiveSpeech.cs              # objective-start name extraction, localization and announcement
     ObjectiveSpeechPatch.cs         # Harmony postfix on ObjectiveDirector.NotifyObjectiveStarted
     SpeechOutput.cs                 # shared WindowsSpeechService instance for all announcements
+    SpeechText.cs                   # shared rich-text/whitespace cleanup for spoken text
     WindowsSpeechService.cs         # lazy Windows SAPI initialisation, SSML prosody and asynchronous speech
 ```
 

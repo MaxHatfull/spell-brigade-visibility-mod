@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Net;
 using System.Text;
-using System.Text.RegularExpressions;
 using Il2CppInterop.Runtime.Attributes;
 using TMPro;
 using UnityEngine;
@@ -19,9 +17,6 @@ namespace VisibilityMod.Speech;
 /// </summary>
 public class CardSpeechController : MonoBehaviour
 {
-    private static readonly Regex RichTextTags = new("<[^>]+>", RegexOptions.Compiled);
-    private static readonly Regex RepeatedWhitespace = new(@"\s+", RegexOptions.Compiled);
-    private static readonly Regex WhitespaceBeforePunctuation = new(@"\s+([.,!?;:%])", RegexOptions.Compiled);
     private const string LocalizationTable = "Localization_Strings";
     private static int _localizationLookupErrors;
 
@@ -299,7 +294,7 @@ public class CardSpeechController : MonoBehaviour
                 string localized = database.GetLocalizedString(
                     (TableReference)LocalizationTable,
                     (TableEntryReference)key);
-                localized = CleanText(localized);
+                localized = SpeechText.Clean(localized);
                 if (!string.IsNullOrEmpty(localized) &&
                     !string.Equals(localized, key, StringComparison.OrdinalIgnoreCase))
                     return localized;
@@ -432,22 +427,7 @@ public class CardSpeechController : MonoBehaviour
 
         // Raw TMP text already contains localized values. Cleaning its rich-text tags
         // ourselves avoids the virtual GetParsedText call and its text-info dependency.
-        return CleanText(text.text);
-    }
-
-    internal static string CleanText(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return null;
-
-        value = RichTextTags.Replace(value, "");
-        value = WebUtility.HtmlDecode(value);
-        value = value.Replace("\u200b", "")
-            .Replace("\u200e", "")
-            .Replace("\u200f", "")
-            .Replace("\ufeff", "");
-        value = RepeatedWhitespace.Replace(value, " ").Trim();
-        return WhitespaceBeforePunctuation.Replace(value, "$1");
+        return SpeechText.Clean(text.text);
     }
 
     private static string EnsureSentence(string value)
@@ -474,7 +454,7 @@ public class CardSpeechController : MonoBehaviour
         foreach (var text in card.GetComponentsInChildren<TextMeshProUGUI>(true))
         {
             Plugin.Log.LogInfo(
-                $"  {GetHierarchyPath(card.transform, text.transform)}: '{text.text}' => '{CleanText(text.text)}'");
+                $"  {GetHierarchyPath(card.transform, text.transform)}: '{text.text}' => '{SpeechText.Clean(text.text)}'");
         }
     }
 

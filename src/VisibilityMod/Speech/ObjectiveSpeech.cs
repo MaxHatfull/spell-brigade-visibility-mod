@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text;
 using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.Tables;
@@ -43,7 +44,7 @@ internal static class ObjectiveSpeech
             _lastTerm = term;
             _lastAnnouncement = name;
             Plugin.Log.LogInfo(
-                $"Speaking objective start (name term '{term ?? "<null>"}', volume {AnnouncementVolumeMultiplier.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}x): {name}");
+                $"Speaking objective start (name term '{term ?? "<null>"}', volume {AnnouncementVolumeMultiplier.ToString("0.##", CultureInfo.InvariantCulture)}x): {name}");
             SpeechOutput.Service.Speak(name, AnnouncementVolumeMultiplier);
         }
         catch (Exception e)
@@ -56,7 +57,7 @@ internal static class ObjectiveSpeech
     {
         try
         {
-            return CleanTerm(objective.GetNameTerm());
+            return SpeechText.Clean(objective.GetNameTerm());
         }
         catch (Exception e)
         {
@@ -78,7 +79,7 @@ internal static class ObjectiveSpeech
         try
         {
             var configuration = objective.GetConfiguration();
-            configTerm = CleanTerm(configuration != null ? configuration.NameEntry : null);
+            configTerm = SpeechText.Clean(configuration != null ? configuration.NameEntry : null);
         }
         catch (Exception e)
         {
@@ -98,8 +99,8 @@ internal static class ObjectiveSpeech
 
         // If the localization lookup produced nothing, GetNameTerm may already be a
         // display string; otherwise humanise the raw term as a best-effort fallback.
-        string fallback = term ?? configTerm;
-        return HumanizeFallback(fallback);
+        term ??= configTerm;
+        return HumanizeFallback(term);
     }
 
     private static string LocalizeTerm(string term)
@@ -116,7 +117,7 @@ internal static class ObjectiveSpeech
                 string localized = database.GetLocalizedString(
                     (TableReference)LocalizationTable,
                     (TableEntryReference)key);
-                localized = CardSpeechController.CleanText(localized);
+                localized = SpeechText.Clean(localized);
                 if (!string.IsNullOrEmpty(localized) &&
                     !string.Equals(localized, key, StringComparison.OrdinalIgnoreCase))
                     return localized;
@@ -129,12 +130,6 @@ internal static class ObjectiveSpeech
         }
 
         return null;
-    }
-
-    private static string CleanTerm(string value)
-    {
-        string cleaned = CardSpeechController.CleanText(value);
-        return string.IsNullOrWhiteSpace(cleaned) ? null : cleaned;
     }
 
     private static string HumanizeFallback(string value)
@@ -175,7 +170,7 @@ internal static class ObjectiveSpeech
         Plugin.Log.LogInfo(
             $"Objective speech enabled: {Plugin.Config.SpeechEnabled.Value && Plugin.Config.SpeechAnnounceObjectives.Value} " +
             $"(Speech.Enabled={Plugin.Config.SpeechEnabled.Value}, Speech.AnnounceObjectives={Plugin.Config.SpeechAnnounceObjectives.Value})");
-        Plugin.Log.LogInfo($"Objective announcement volume multiplier: {AnnouncementVolumeMultiplier.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}x");
+        Plugin.Log.LogInfo($"Objective announcement volume multiplier: {AnnouncementVolumeMultiplier.ToString("0.##", CultureInfo.InvariantCulture)}x");
         Plugin.Log.LogInfo($"Last objective name term: {_lastTerm ?? "<none>"}");
         Plugin.Log.LogInfo($"Last objective announcement: {_lastAnnouncement ?? "<none>"}");
     }
