@@ -8,21 +8,21 @@ public class HighlightRuntimeTests
     private sealed class Harness
     {
         public HighlightSettings Settings { get; } = new();
-        public FakeHost Host { get; } = new();
+        public FakeEnvironment Environment { get; } = new();
         public FakeLog Log { get; } = new();
         public FakeSource Source { get; } = new();
         public FakeRenderResources Resources { get; } = new();
         public HighlightRuntime Runtime { get; }
 
-        public Harness()
+        public Harness(bool enabled = true)
         {
             Runtime = new HighlightRuntime(
                 new IHighlightSource[] { Source },
                 Resources,
                 Log,
-                Host,
+                Environment,
                 () => Settings,
-                enabled => Settings.Enabled = enabled);
+                enabled);
         }
     }
 
@@ -30,7 +30,7 @@ public class HighlightRuntimeTests
     public void Update_RescansOnFirstCallAndAtConfiguredInterval()
     {
         var h = new Harness();
-        h.Host.UnscaledTime = 10f;
+        h.Environment.UnscaledTime = 10f;
 
         h.Runtime.Update();
         Assert.Equal(1, h.Source.RescanCalls);
@@ -38,11 +38,11 @@ public class HighlightRuntimeTests
         Assert.Contains("Highlight controller Update loop running.", h.Log.Infos);
         Assert.Same(h.Settings, h.Source.LastRescanSettings);
 
-        h.Host.UnscaledTime = 10.4f;
+        h.Environment.UnscaledTime = 10.4f;
         h.Runtime.Update();
         Assert.Equal(1, h.Source.RescanCalls);
 
-        h.Host.UnscaledTime = 10.5f;
+        h.Environment.UnscaledTime = 10.5f;
         h.Runtime.Update();
         Assert.Equal(2, h.Source.RescanCalls);
     }
@@ -52,16 +52,16 @@ public class HighlightRuntimeTests
     {
         var h = new Harness();
         h.Settings.RescanInterval = 0.01f;
-        h.Host.UnscaledTime = 0f;
+        h.Environment.UnscaledTime = 0f;
 
         h.Runtime.Update();
         Assert.Equal(1, h.Source.RescanCalls);
 
-        h.Host.UnscaledTime = 0.05f;
+        h.Environment.UnscaledTime = 0.05f;
         h.Runtime.Update();
         Assert.Equal(1, h.Source.RescanCalls);
 
-        h.Host.UnscaledTime = 0.1f;
+        h.Environment.UnscaledTime = 0.1f;
         h.Runtime.Update();
         Assert.Equal(2, h.Source.RescanCalls);
     }
@@ -69,9 +69,8 @@ public class HighlightRuntimeTests
     [Fact]
     public void Update_WhenDisabled_ClearsTargetsWithoutRescanning()
     {
-        var h = new Harness();
-        h.Settings.Enabled = false;
-        h.Host.UnscaledTime = 10f;
+        var h = new Harness(enabled: false);
+        h.Environment.UnscaledTime = 10f;
 
         h.Runtime.Update();
 
@@ -84,33 +83,45 @@ public class HighlightRuntimeTests
     }
 
     [Fact]
-    public void Update_ToggleKey_DisablesHighlightsAndClearsTargets()
+    public void ToggleEnabled_DisablesHighlightsAndClearsTargets()
     {
         var h = new Harness();
-        h.Host.UnscaledTime = 10f;
-        h.Host.PressedKeys.Add(h.Settings.ToggleKey);
+        h.Environment.UnscaledTime = 10f;
 
-        h.Runtime.Update();
-
-        Assert.False(h.Settings.Enabled);
+        h.Runtime.ToggleEnabled();
+        Assert.False(h.Runtime.Enabled);
         Assert.Contains("Highlights disabled.", h.Log.Infos);
         Assert.True(h.Source.ClearCalls >= 1);
+
+        h.Runtime.Update();
         Assert.Equal(0, h.Source.RescanCalls);
     }
 
     [Fact]
-    public void Update_ToggleKey_EnablesHighlights()
+    public void ToggleEnabled_EnablesHighlights()
     {
-        var h = new Harness();
-        h.Settings.Enabled = false;
-        h.Host.UnscaledTime = 10f;
-        h.Host.PressedKeys.Add(h.Settings.ToggleKey);
+        var h = new Harness(enabled: false);
+        h.Environment.UnscaledTime = 10f;
+
+        h.Runtime.ToggleEnabled();
+
+        Assert.True(h.Runtime.Enabled);
+        Assert.Contains("Highlights enabled.", h.Log.Infos);
 
         h.Runtime.Update();
-
-        Assert.True(h.Settings.Enabled);
-        Assert.Contains("Highlights enabled.", h.Log.Infos);
         Assert.Equal(1, h.Source.RescanCalls);
+    }
+
+    [Fact]
+    public void SetEnabled_SameState_DoesNotLogOrClearTargets()
+    {
+        var h = new Harness();
+
+        h.Runtime.SetEnabled(true);
+
+        Assert.True(h.Runtime.Enabled);
+        Assert.Empty(h.Log.Infos);
+        Assert.Equal(0, h.Source.ClearCalls);
     }
 
     [Fact]
@@ -132,8 +143,8 @@ public class HighlightRuntimeTests
     public void OnBeginCameraRendering_AppliesHighlightsOncePerFrame()
     {
         var h = new Harness();
-        h.Host.FrameCount = 5;
-        h.Host.UnscaledTime = 1.25f;
+        h.Environment.FrameCount = 5;
+        h.Environment.UnscaledTime = 1.25f;
 
         h.Runtime.OnBeginCameraRendering();
         Assert.Equal(1, h.Source.ApplyCalls);
@@ -143,7 +154,7 @@ public class HighlightRuntimeTests
         h.Runtime.OnBeginCameraRendering();
         Assert.Equal(1, h.Source.ApplyCalls);
 
-        h.Host.FrameCount = 6;
+        h.Environment.FrameCount = 6;
         h.Runtime.OnBeginCameraRendering();
         Assert.Equal(2, h.Source.ApplyCalls);
 
@@ -154,9 +165,8 @@ public class HighlightRuntimeTests
     [Fact]
     public void OnBeginCameraRendering_WhenDisabled_DoesNotApplyHighlights()
     {
-        var h = new Harness();
-        h.Settings.Enabled = false;
-        h.Host.FrameCount = 5;
+        var h = new Harness(enabled: false);
+        h.Environment.FrameCount = 5;
 
         h.Runtime.OnBeginCameraRendering();
 
@@ -167,8 +177,8 @@ public class HighlightRuntimeTests
     public void LateUpdate_FallbackAppliesWhenNoCameraCallback()
     {
         var h = new Harness();
-        h.Host.FrameCount = 5;
-        h.Host.UnscaledTime = 1f;
+        h.Environment.FrameCount = 5;
+        h.Environment.UnscaledTime = 1f;
 
         h.Runtime.LateUpdate();
         Assert.Equal(1, h.Source.ApplyCalls);
@@ -176,7 +186,7 @@ public class HighlightRuntimeTests
         h.Runtime.LateUpdate();
         Assert.Equal(1, h.Source.ApplyCalls);
 
-        h.Host.FrameCount = 6;
+        h.Environment.FrameCount = 6;
         h.Runtime.LateUpdate();
         Assert.Equal(2, h.Source.ApplyCalls);
     }
@@ -185,7 +195,7 @@ public class HighlightRuntimeTests
     public void LateUpdate_DoesNotDoubleApplyAfterCameraCallback()
     {
         var h = new Harness();
-        h.Host.FrameCount = 5;
+        h.Environment.FrameCount = 5;
         h.Runtime.OnBeginCameraRendering();
 
         h.Runtime.LateUpdate();
@@ -198,14 +208,14 @@ public class HighlightRuntimeTests
     {
         var h = new Harness();
         h.Settings.RescanInterval = 0.1f;
-        h.Host.UnscaledTime = 0f;
+        h.Environment.UnscaledTime = 0f;
         h.Source.Count = 0;
 
         h.Runtime.Update();
-        h.Host.UnscaledTime = 0.1f;
+        h.Environment.UnscaledTime = 0.1f;
         h.Runtime.Update();
         h.Source.Count = 2;
-        h.Host.UnscaledTime = 0.2f;
+        h.Environment.UnscaledTime = 0.2f;
         h.Runtime.Update();
 
         Assert.Single(h.Log.Infos, message => message == "Tracking 0 objects (0 fakes).");
@@ -217,11 +227,11 @@ public class HighlightRuntimeTests
     {
         var h = new Harness();
         h.Source.ThrowOnApply = new InvalidOperationException("boom");
-        h.Host.FrameCount = 0;
+        h.Environment.FrameCount = 0;
 
         for (int i = 0; i < 7; i++)
         {
-            h.Host.FrameCount++;
+            h.Environment.FrameCount++;
             h.Runtime.OnBeginCameraRendering();
         }
 

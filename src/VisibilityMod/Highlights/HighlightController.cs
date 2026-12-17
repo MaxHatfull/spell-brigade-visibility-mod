@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using VisibilityMod.Highlights.Adapters.Discovery;
 using VisibilityMod.Highlights.Sources;
@@ -40,9 +41,9 @@ public class HighlightController : MonoBehaviour
             sources,
             resources,
             log,
-            new UnityHighlightHost(),
+            new UnityHighlightEnvironment(),
             () => Plugin.Config.ReadHighlightSettings(),
-            enabled => Plugin.Config.Enabled.Value = enabled);
+            Plugin.Config.Enabled.Value);
 
         Plugin.Log.LogInfo("Highlight controller initialised.");
     }
@@ -63,7 +64,31 @@ public class HighlightController : MonoBehaviour
 
     private void Update()
     {
-        _runtime?.Update();
+        if (_runtime == null)
+            return;
+
+        SyncEnabledFromConfig();
+        HandleToggleKey();
+        _runtime.Update();
+    }
+
+    private void SyncEnabledFromConfig()
+    {
+        bool configured = Plugin.Config.Enabled.Value;
+        if (_runtime.Enabled != configured)
+            _runtime.SetEnabled(configured);
+    }
+
+    private void HandleToggleKey()
+    {
+        var keyboard = Keyboard.current;
+        if (keyboard == null)
+            return;
+        if (!keyboard[Plugin.Config.GetToggleKey()].wasPressedThisFrame)
+            return;
+
+        _runtime.ToggleEnabled();
+        Plugin.Config.Enabled.Value = _runtime.Enabled;
     }
 
     private void LateUpdate()

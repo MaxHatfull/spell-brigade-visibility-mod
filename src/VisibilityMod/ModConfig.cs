@@ -184,7 +184,6 @@ internal sealed class ModConfig
     {
         return new HighlightSettings
         {
-            Enabled = Enabled.Value,
             HighlightEnemies = HighlightEnemies.Value,
             HighlightAllies = HighlightAllies.Value,
             HighlightLocalPlayer = HighlightLocalPlayer.Value,
@@ -205,7 +204,6 @@ internal sealed class ModConfig
             ScrollColor = ToRgba(GetScrollColor()),
             MagnetColor = ToRgba(GetMagnetColor()),
             RescanInterval = RescanInterval.Value,
-            ToggleKey = GetToggleKey().ToString(),
         };
     }
 

@@ -6,7 +6,6 @@ namespace VisibilityMod.Highlights;
 /// </summary>
 public sealed class HighlightSettings
 {
-    public bool Enabled { get; set; } = true;
     public bool HighlightEnemies { get; set; } = true;
     public bool HighlightAllies { get; set; } = true;
     public bool HighlightLocalPlayer { get; set; } = true;
@@ -31,5 +30,4 @@ public sealed class HighlightSettings
     public ColorRgba MagnetColor { get; set; } = new(1f, 0x95 / 255f, 0f, 1f);
 
     public float RescanInterval { get; set; } = 0.5f;
-    public string ToggleKey { get; set; } = "F9";
 }

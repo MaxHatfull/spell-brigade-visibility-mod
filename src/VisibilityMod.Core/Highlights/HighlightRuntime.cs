@@ -5,20 +5,20 @@ using System.Text;
 namespace VisibilityMod.Highlights;
 
 /// <summary>
-/// Owns the highlight lifecycle: hotkeys, the once-per-frame apply (right before
-/// camera rendering) and the periodic rescan. Engine callbacks and input are
-/// provided by <see cref="IHighlightHost"/>; the mod's MonoBehaviour is a thin
-/// adapter that forwards Unity lifecycle methods here.
+/// Owns the highlight lifecycle: the once-per-frame apply (right before camera
+/// rendering) and the periodic rescan. Engine callbacks and timing are provided
+/// by <see cref="IHighlightEnvironment"/>; the mod's MonoBehaviour is a thin
+/// adapter that forwards Unity lifecycle methods and external toggles here.
 /// </summary>
 public sealed class HighlightRuntime
 {
     private readonly IReadOnlyList<IHighlightSource> _sources;
     private readonly IHighlightRenderResources _resources;
     private readonly IHighlightLog _log;
-    private readonly IHighlightHost _host;
+    private readonly IHighlightEnvironment _environment;
     private readonly Func<HighlightSettings> _readSettings;
-    private readonly Action<bool> _setEnabled;
 
+    private bool _enabled;
     private float _nextScan;
     private int _loggedErrors;
     private bool _loggedFirstUpdate;
@@ -31,16 +31,35 @@ public sealed class HighlightRuntime
         IReadOnlyList<IHighlightSource> sources,
         IHighlightRenderResources resources,
         IHighlightLog log,
-        IHighlightHost host,
+        IHighlightEnvironment environment,
         Func<HighlightSettings> readSettings,
-        Action<bool> setEnabled)
+        bool enabled = true)
     {
         _sources = sources ?? throw new ArgumentNullException(nameof(sources));
         _resources = resources ?? throw new ArgumentNullException(nameof(resources));
         _log = log ?? throw new ArgumentNullException(nameof(log));
-        _host = host ?? throw new ArgumentNullException(nameof(host));
+        _environment = environment ?? throw new ArgumentNullException(nameof(environment));
         _readSettings = readSettings ?? throw new ArgumentNullException(nameof(readSettings));
-        _setEnabled = setEnabled ?? throw new ArgumentNullException(nameof(setEnabled));
+        _enabled = enabled;
+    }
+
+    public bool Enabled => _enabled;
+
+    /// <summary>Enables or disables highlights, logging and clearing targets on disable.</summary>
+    public void SetEnabled(bool enabled)
+    {
+        if (_enabled == enabled)
+            return;
+
+        _enabled = enabled;
+        _log.Info($"Highlights {(enabled ? "enabled" : "disabled")}.");
+        if (!enabled)
+            ClearTargets();
+    }
+
+    public void ToggleEnabled()
+    {
+        SetEnabled(!_enabled);
     }
 
     public void Update()
@@ -53,18 +72,16 @@ public sealed class HighlightRuntime
                 _log.Info("Highlight controller Update loop running.");
             }
 
-            HandleHotkeys();
-
-            var config = _readSettings();
-            if (!config.Enabled)
+            if (!_enabled)
             {
                 ClearTargets();
                 return;
             }
 
-            if (_host.UnscaledTime >= _nextScan)
+            var config = _readSettings();
+            if (_environment.UnscaledTime >= _nextScan)
             {
-                _nextScan = _host.UnscaledTime + MathF.Max(0.1f, config.RescanInterval);
+                _nextScan = _environment.UnscaledTime + MathF.Max(0.1f, config.RescanInterval);
                 Rescan(config);
             }
         }
@@ -78,13 +95,13 @@ public sealed class HighlightRuntime
     {
         // Fallback for when the SRP callback is not firing; otherwise the highlight is
         // (re)applied in OnBeginCameraRendering, after all game scripts had their turn.
-        if (_lastCameraCallbackFrame < _host.FrameCount - 1)
+        if (_lastCameraCallbackFrame < _environment.FrameCount - 1)
             ApplyHighlights();
     }
 
     public void OnBeginCameraRendering()
     {
-        _lastCameraCallbackFrame = _host.FrameCount;
+        _lastCameraCallbackFrame = _environment.FrameCount;
         if (!_srpCallbackLogged)
         {
             _srpCallbackLogged = true;
@@ -101,34 +118,20 @@ public sealed class HighlightRuntime
 
     private void ApplyHighlights()
     {
-        var config = _readSettings();
-        if (_lastApplyFrame == _host.FrameCount || !config.Enabled)
+        if (_lastApplyFrame == _environment.FrameCount || !_enabled)
             return;
-        _lastApplyFrame = _host.FrameCount;
+        _lastApplyFrame = _environment.FrameCount;
 
         try
         {
-            float time = _host.UnscaledTime;
+            var config = _readSettings();
+            float time = _environment.UnscaledTime;
             foreach (var source in _sources)
                 source.Apply(config, time);
         }
         catch (Exception e)
         {
             LogThrottled(e);
-        }
-    }
-
-    private void HandleHotkeys()
-    {
-        var config = _readSettings();
-
-        if (_host.WasKeyPressed(config.ToggleKey))
-        {
-            bool newEnabled = !config.Enabled;
-            _setEnabled(newEnabled);
-            _log.Info($"Highlights {(newEnabled ? "enabled" : "disabled")}.");
-            if (!newEnabled)
-                ClearTargets();
         }
     }
 
@@ -171,9 +174,8 @@ public sealed class HighlightRuntime
     /// <summary>Writes highlight diagnostics to the log.</summary>
     public void DumpDiagnostics()
     {
-        var config = _readSettings();
         _log.Info("--- Visibility Mod diagnostics ---");
-        _log.Info($"Enabled: {config.Enabled}");
+        _log.Info($"Enabled: {_enabled}");
         _log.Info($"Additive overlay shader: {(_resources.AdditiveShaderName ?? "<none>")}");
 
         foreach (var source in _sources)

@@ -168,8 +168,8 @@ src/VisibilityMod.Core/             # plain .NET core shared with the tests (no 
   HighlightMath.cs                  # rainbow/HSV math + intensity scaling
   Highlights/
     HighlightSettings.cs            # config snapshot read from BepInEx at the boundary
-    HighlightRuntime.cs             # hotkeys, rescan loop, per-frame apply, diagnostics
-    IHighlightHost.cs, IHighlightLog.cs
+    HighlightRuntime.cs             # rescan loop, per-frame apply, enabled state, diagnostics
+    IHighlightEnvironment.cs, IHighlightLog.cs
     IHighlightSource.cs, HighlightSourceBase.cs, HighlightSource.cs
     IHighlightTarget.cs, HighlightTargetList.cs, HighlightTarget.cs
     IHighlightCandidate.cs, IHighlightCandidateFinder.cs
@@ -186,7 +186,7 @@ src/VisibilityMod/
   Plugin.cs                         # entry point: config, IL2CPP injection, controller GameObjects
   ModConfig.cs                      # BepInEx config entries + HighlightSettings snapshot
   Highlights/                       # namespace VisibilityMod.Highlights
-    HighlightController.cs          # thin MonoBehaviour wrapper around HighlightRuntime
+    HighlightController.cs          # thin MonoBehaviour wrapper: lifecycle, F9 toggle, config sync
     HighlightMaterials.cs           # thin Material convenience wrapper for world lines
     Adapters/                       # thin adapters over Unity/game APIs
       Discovery/                    # namespace VisibilityMod.Highlights.Adapters.Discovery
@@ -198,7 +198,7 @@ src/VisibilityMod/
         MagnetFinder.cs             # MagnetPickup query -> IHighlightCandidateFinder
       UnityHighlightRenderer.cs     # Renderer, overlay creation, property blocks
       UnityHighlightMaterial.cs     # Material, property blocks, additive shader resources
-      UnityHighlightHost.cs         # time, frame count, keyboard input
+      UnityHighlightEnvironment.cs  # time and frame count
       BepInExHighlightLog.cs        # logging port -> Plugin.Log
   Diagnostics/                      # namespace VisibilityMod.Diagnostics
     DiagnosticsController.cs        # mod-level F8 dispatch to highlight/line/speech diagnostics

@@ -252,13 +252,10 @@ internal sealed class FakeFinder : IHighlightCandidateFinder
     }
 }
 
-internal sealed class FakeHost : IHighlightHost
+internal sealed class FakeEnvironment : IHighlightEnvironment
 {
     public float UnscaledTime { get; set; }
     public int FrameCount { get; set; }
-    public HashSet<string> PressedKeys { get; } = new();
-
-    public bool WasKeyPressed(string keyName) => PressedKeys.Contains(keyName);
 }
 
 internal sealed class FakeSource : IHighlightSource
